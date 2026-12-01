@@ -46,7 +46,8 @@ export const sellers: SellerSummary[] = [
   { sellerId: 'sel-moi', sellerName: 'Shop Mới Mở', description: 'Sắp ra mắt', logoUrl: null, productCount: 0, ratingAverage: null, joinedAt: '2026-11-01T03:00:00Z' },
 ]
 
-type MockProduct = ProductCard & { categoryId: string; createdAt: string; icon: ReactNode }
+type IconComponent = (props: { size?: number }) => ReactNode
+type MockProduct = ProductCard & { categoryId: string; createdAt: string; Icon: IconComponent }
 
 let seq = 0
 function product(
@@ -54,7 +55,7 @@ function product(
   priceVnd: number,
   sellerId: string,
   category: string,
-  icon: ReactNode,
+  Icon: IconComponent,
   extra: Partial<ProductCard> = {},
 ): MockProduct {
   seq += 1
@@ -71,22 +72,22 @@ function product(
     categoryId: cat(category),
     // Newest first in declaration order.
     createdAt: new Date(Date.UTC(2026, 10, 5) - seq * 3_600_000).toISOString(),
-    icon,
+    Icon,
     ...extra,
   }
 }
 
-const shirt = <IconShirt size={56} />
+const shirt = IconShirt
 const allProducts: MockProduct[] = [
   // II.1 "Mới lên kệ"
   product('Áo thun basic cotton unisex', 199000, 'sel-minh-anh', 'Thời trang', shirt),
-  product('Bình giữ nhiệt inox 500ml', 250000, 'sel-gia-dung', 'Gia dụng', <IconBottle size={56} />),
-  product('Nồi chiên không dầu 4L', 1200000, 'sel-gia-dung', 'Gia dụng', <IconCooker size={56} />, { stockStatus: 'OUT_OF_STOCK' }),
-  product('Sách Clean Code (bản dịch)', 250000, 'sel-sach-hay', 'Sách', <IconBook size={56} />),
-  product('Mũ lưỡi trai trơn', 149000, 'sel-minh-anh', 'Phụ kiện', <IconTag size={56} />),
-  product('Đèn bàn LED chống cận', 300000, 'sel-gia-dung', 'Gia dụng', <IconLamp size={56} />),
-  product('Áo khoác gió 2 lớp', 249000, 'sel-ao-khoac', 'Thời trang', <IconJacket size={56} />),
-  product('Tai nghe có dây', 120000, 'sel-phu-kien', 'Phụ kiện', <IconHeadphones size={56} />),
+  product('Bình giữ nhiệt inox 500ml', 250000, 'sel-gia-dung', 'Gia dụng', IconBottle),
+  product('Nồi chiên không dầu 4L', 1200000, 'sel-gia-dung', 'Gia dụng', IconCooker, { stockStatus: 'OUT_OF_STOCK' }),
+  product('Sách Clean Code (bản dịch)', 250000, 'sel-sach-hay', 'Sách', IconBook),
+  product('Mũ lưỡi trai trơn', 149000, 'sel-minh-anh', 'Phụ kiện', IconTag),
+  product('Đèn bàn LED chống cận', 300000, 'sel-gia-dung', 'Gia dụng', IconLamp),
+  product('Áo khoác gió 2 lớp', 249000, 'sel-ao-khoac', 'Thời trang', IconJacket),
+  product('Tai nghe có dây', 120000, 'sel-phu-kien', 'Phụ kiện', IconHeadphones),
   // II.2 "áo thun"
   product('Áo thun oversize trơn', 229000, 'sel-ao-dep', 'Thời trang', shirt),
   product('Áo thun polo cổ bẻ', 259000, 'sel-minh-anh', 'Thời trang', shirt, { stockStatus: 'OUT_OF_STOCK' }),
@@ -96,7 +97,7 @@ const allProducts: MockProduct[] = [
   // II.5 Shop Minh Anh
   product('Quần short kaki', 179000, 'sel-minh-anh', 'Thời trang', shirt),
   product('Quần jean slim', 459000, 'sel-minh-anh', 'Thời trang', shirt),
-  product('Túi vải canvas', 129000, 'sel-minh-anh', 'Phụ kiện', <IconBox size={56} />),
+  product('Túi vải canvas', 129000, 'sel-minh-anh', 'Phụ kiện', IconBox),
   product('Áo sơ mi linen', 289000, 'sel-minh-anh', 'Thời trang', shirt),
   product('Tất cổ ngắn (5 đôi)', 89000, 'sel-minh-anh', 'Phụ kiện', shirt),
   // Filler so paging has several pages.
@@ -105,8 +106,14 @@ const allProducts: MockProduct[] = [
   ),
 ]
 
-export function placeholderFor(productId: string): ReactNode {
-  return allProducts.find((p) => p.productId === productId)?.icon
+/** Figma's placeholder icon for a product (stands in for its photo), at the size the slot needs. */
+export function placeholderFor(productId: string, size = 56): ReactNode {
+  const Icon = allProducts.find((p) => p.productId === productId)?.Icon
+  return Icon ? <Icon size={size} /> : undefined
+}
+
+export function findProduct(productId: string) {
+  return allProducts.find((p) => p.productId === productId)
 }
 
 /** Accent-insensitive match ("ao thun" finds "Áo thun"), like the planned search. */

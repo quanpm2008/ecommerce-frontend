@@ -73,3 +73,8 @@ export function formatCountdown(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** "0912345678" → "0912 345 678" (Vietnamese mobile); other shapes are returned unchanged. */
+export function formatPhone(phone: string) {
+  return /^\d{10}$/.test(phone) ? `${phone.slice(0, 4)} ${phone.slice(4, 7)} ${phone.slice(7)}` : phone
+}

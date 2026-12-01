@@ -8,7 +8,10 @@ export default function Modal({
   title,
   children,
   className,
+  maxWidth = 'max-w-[440px]',
 }: {
+  /** Width class; `cn` does not merge Tailwind conflicts, so pass it here instead of in className. */
+  maxWidth?: string
   open: boolean
   onClose: () => void
   title: string
@@ -33,7 +36,8 @@ export default function Modal({
         onClose()
       }}
       className={cn(
-        'm-auto w-[calc(100%-32px)] max-w-[440px] rounded-card bg-surface p-7 text-text drop-shadow-card',
+        'm-auto w-[calc(100%-32px)] rounded-card bg-surface p-7 text-text drop-shadow-card',
+        maxWidth,
         'backdrop:bg-text/30',
         className,
       )}

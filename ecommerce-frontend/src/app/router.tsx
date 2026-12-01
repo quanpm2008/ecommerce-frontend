@@ -1,8 +1,9 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Outlet } from 'react-router'
 import MainLayout from '../layouts/MainLayout'
 import SellerLayout from '../layouts/SellerLayout'
 import AdminLayout from '../layouts/AdminLayout'
 import HomePage from '../pages/customer/HomePage'
+import { AddressesPage, ChangePasswordPage, ProfilePage } from '../pages/customer/AccountPages'
 import SellerDashboardPage from '../pages/seller/SellerDashboardPage'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 import {
@@ -19,7 +20,26 @@ import RequireRole from './RequireRole'
 
 export const router = createBrowserRouter([
   // Customer app
-  { path: '/', Component: MainLayout, children: [{ index: true, Component: HomePage }] },
+  {
+    path: '/',
+    Component: MainLayout,
+    children: [
+      { index: true, Component: HomePage },
+      {
+        path: 'account',
+        element: (
+          <RequireRole role="customer">
+            <Outlet />
+          </RequireRole>
+        ),
+        children: [
+          { index: true, Component: ProfilePage }, // II.10
+          { path: 'addresses', Component: AddressesPage }, // II.10b
+          { path: 'password', Component: ChangePasswordPage }, // II.10c
+        ],
+      },
+    ],
+  },
   { path: '/login', Component: CustomerLoginPage },
   { path: '/register', Component: CustomerRegisterPage },
   { path: '/forgot-password', element: <ForgotPasswordPage role="customer" /> },

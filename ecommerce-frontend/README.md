@@ -115,6 +115,7 @@ Giữ các file cấu hình TypeScript, ESLint và `index.html` cần thiết c�
 | `/` | Trang chủ khách hàng (khung tạm) | MainLayout |
 | `/login`, `/register` | I.3, I.1 | Đã nối API |
 | `/forgot-password`, `/reset-password?token=` | I.6, I.7 | Đã nối API; link trong email trỏ vào đây |
+| `/account`, `/account/addresses`, `/account/password` | II.10, II.10b (+ popup P5), II.10c | Đã nối API; cần đăng nhập khách hàng |
 | `/seller` | Tổng quan người bán (khung tạm) | Cần tài khoản người bán đã duyệt |
 | `/seller/login`, `/seller/register` | I.4, I.2 | Đã nối API |
 | `/admin` | Tổng quan quản trị (khung tạm) | Cần vai trò ADMIN |

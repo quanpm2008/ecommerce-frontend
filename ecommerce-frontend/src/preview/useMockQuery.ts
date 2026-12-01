@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
  * Tiny stand-in for TanStack Query's useQuery, for the preview only.
  * The real integration would call useQuery({ queryKey, queryFn }) instead.
  */
-export function useMockQuery<T>(key: string, fn: () => Promise<T>) {
+/** `keepPrevious`: keep showing the last data while a new key loads (like TanStack's placeholderData). */
+export function useMockQuery<T>(key: string, fn: () => Promise<T>, { keepPrevious = false } = {}) {
   const [state, setState] = useState<{ key: string; data?: T; error?: string; loading: boolean }>({ key, loading: true })
   const [attempt, setAttempt] = useState(0)
 
-  // New key → back to loading (keeps previous data like keepPreviousData would not; simpler).
-  if (state.key !== key) setState({ key, loading: true })
+  // New key → loading again (optionally keeping the previous data on screen).
+  if (state.key !== key) setState({ key, loading: true, data: keepPrevious ? state.data : undefined })
 
   useEffect(() => {
     let cancelled = false

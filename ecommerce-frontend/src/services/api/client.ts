@@ -41,6 +41,11 @@ type RequestOptions = {
 
 /** Returns the `data` of the envelope (undefined for 204). */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return (await apiRequestWithMeta<T, unknown>(path, options)).data
+}
+
+/** Like apiRequest, but also returns `meta` (paging, limits). */
+export async function apiRequestWithMeta<T, M>(path: string, options: RequestOptions = {}): Promise<{ data: T; meta: M }> {
   const { auth = true } = options
   if (auth && session.isExpired()) await session.refresh()
   let response = await send(path, options, auth ? session.accessToken() : null)
@@ -53,7 +58,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
   }
 
-  return parse<T>(response)
+  return parse<T, M>(response)
 }
 
 async function send(path: string, options: RequestOptions, token: string | null) {
@@ -81,15 +86,15 @@ async function peekCode(response: Response) {
   }
 }
 
-async function parse<T>(response: Response): Promise<T> {
-  if (response.status === 204) return undefined as T
-  let body: { data?: T; error?: ApiErrorBody } | undefined
+async function parse<T, M>(response: Response): Promise<{ data: T; meta: M }> {
+  if (response.status === 204) return { data: undefined as T, meta: undefined as M }
+  let body: { data?: T; meta?: M; error?: ApiErrorBody } | undefined
   try {
     body = await response.json()
   } catch {
     body = undefined
   }
-  if (response.ok) return body?.data as T
+  if (response.ok) return { data: body?.data as T, meta: body?.meta as M }
   throw new ApiError(
     response.status,
     body?.error ?? { code: response.status >= 500 ? 'INTERNAL_ERROR' : 'UNKNOWN', message: response.statusText },

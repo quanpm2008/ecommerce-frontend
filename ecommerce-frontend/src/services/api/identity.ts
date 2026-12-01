@@ -1,5 +1,12 @@
 import type {
+  Address,
+  AddressListMeta,
+  AddressRequest,
   AuthTokens,
+  ChangePasswordRequest,
+  Province,
+  UpdateUserProfileRequest,
+  Ward,
   LoginRequest,
   RegisterRequest,
   RegisterSellerRequest,
@@ -7,7 +14,7 @@ import type {
   UserSelfProfile,
 } from '../../types'
 import { session } from '../session'
-import { apiRequest } from './client'
+import { apiRequest, apiRequestWithMeta } from './client'
 
 /** Identity & Seller Service (api.docx §6.1) — auth endpoints. */
 const AUTH = '/v1/identity/auth'
@@ -55,4 +62,42 @@ export async function logout() {
 /** GET /users/me */
 export function getMe() {
   return apiRequest<UserSelfProfile>('/v1/identity/users/me')
+}
+
+/** PATCH /users/me — only fullName / phoneNumber (allowlist). */
+export function updateMe(body: UpdateUserProfileRequest) {
+  return apiRequest<UserSelfProfile>('/v1/identity/users/me', { method: 'PATCH', body })
+}
+
+/** PUT /users/me/password → 204. Revokes every session, including this one. */
+export function changePassword(body: ChangePasswordRequest) {
+  return apiRequest<void>('/v1/identity/users/me/password', { method: 'PUT', body })
+}
+
+const ADDRESSES = '/v1/identity/customers/me/addresses'
+
+/** GET /customers/me/addresses — default first; `meta.maxAddresses` is the limit. */
+export function listAddresses() {
+  return apiRequestWithMeta<Address[], AddressListMeta>(ADDRESSES)
+}
+
+export function createAddress(body: AddressRequest) {
+  return apiRequest<Address>(ADDRESSES, { body })
+}
+
+export function updateAddress(addressId: string, body: AddressRequest) {
+  return apiRequest<Address>(`${ADDRESSES}/${addressId}`, { method: 'PUT', body })
+}
+
+export function deleteAddress(addressId: string) {
+  return apiRequest<void>(`${ADDRESSES}/${addressId}`, { method: 'DELETE' })
+}
+
+/** GET /regions/provinces (proxied from an external source; may be 503). */
+export function getProvinces() {
+  return apiRequest<Province[]>('/v1/identity/regions/provinces', { auth: false })
+}
+
+export function getWards(provinceCode: string) {
+  return apiRequest<Ward[]>(`/v1/identity/regions/provinces/${provinceCode}/wards`, { auth: false })
 }

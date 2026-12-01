@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { CustomerShell, PageContainer } from '../components/customer'
 import Toggle from '../components/ui/Toggle'
@@ -6,6 +6,8 @@ import { HomeScreen, ProductSearchScreen, SellerScreen, SellerSearchScreen } fro
 import type { ProductQuery, ProductSort } from '../types'
 import ComponentKit from './ComponentKit'
 import { categories, getSeller, listProducts, listSellers, MAGIC, placeholderFor } from './mocks/catalog'
+import { cartStore, scenario } from './mocks/shopping'
+import { CartRoute, CheckoutRoute, ProductRoute } from './ShoppingRoutes'
 import { useMockQuery } from './useMockQuery'
 
 /**
@@ -22,19 +24,27 @@ const SCREENS = [
   { path: '/sellers/sel-minh-anh', label: 'II.5 Shop Minh Anh' },
   { path: '/sellers/sel-moi', label: 'II.5 · shop chưa có sản phẩm' },
   { path: `/sellers/${MAGIC.missingSeller}`, label: 'II.5 · không tồn tại' },
+  { path: '/products/p-1', label: 'II.4 Chi tiết sản phẩm' },
+  { path: '/products/p-1?qty=3', label: 'II.4 · quay lại sau đăng nhập (qty=3)' },
+  { path: '/products/p-3', label: 'II.4 · hết hàng' },
+  { path: '/products/khong-co', label: 'II.4 · không tồn tại' },
+  { path: '/cart', label: 'II.6 Giỏ hàng' },
+  { path: '/checkout?demo=cart', label: 'II.7 Thanh toán (từ giỏ)' },
+  { path: '/checkout?demo=buynow', label: 'II.7b Thanh toán – Mua ngay' },
   { path: '/__kit', label: 'Bộ component (Đợt 0)' },
 ]
 
 export default function StorefrontPreview() {
   const [signedIn, setSignedIn] = useState(true)
   const [paymentBlocked, setPaymentBlocked] = useState(false)
+  const cartCount = useSyncExternalStore(cartStore.subscribe, cartStore.count)
 
   return (
     <MemoryRouter initialEntries={['/']}>
       <CustomerShell
         user={signedIn ? { fullName: 'Nguyễn Văn A' } : null}
         unreadCount={2}
-        cartCount={3}
+        cartCount={cartCount}
         paymentBlocked={signedIn && paymentBlocked}
         onLogout={() => setSignedIn(false)}
       >
@@ -42,6 +52,9 @@ export default function StorefrontPreview() {
           <Route path="/" element={<HomeRoute />} />
           <Route path="/search" element={<SearchRoute />} />
           <Route path="/sellers/:sellerId" element={<SellerRoute />} />
+          <Route path="/products/:productId" element={<ProductRoute signedIn={signedIn} paymentBlocked={signedIn && paymentBlocked} />} />
+          <Route path="/cart" element={<CartRoute signedIn={signedIn} />} />
+          <Route path="/checkout" element={<CheckoutRoute />} />
           <Route path="/__kit" element={<ComponentKit />} />
           <Route path="*" element={<NavigatedTo />} />
         </Routes>
@@ -50,7 +63,10 @@ export default function StorefrontPreview() {
         signedIn={signedIn}
         onSignedIn={setSignedIn}
         paymentBlocked={paymentBlocked}
-        onPaymentBlocked={setPaymentBlocked}
+        onPaymentBlocked={(value) => {
+          scenario.paymentBlocked = value
+          setPaymentBlocked(value)
+        }}
       />
     </MemoryRouter>
   )
@@ -163,11 +179,17 @@ function SellerRoute() {
 
 function NavigatedTo() {
   const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from
   return (
     <PageContainer className="py-16">
       <p className="text-body text-text-2">
         Điều hướng tới <code className="rounded bg-soft px-1.5">{location.pathname + location.search}</code> — màn này sẽ có ở
         các đợt sau.
+        {from && (
+          <>
+            {' '}Sau khi xong sẽ quay lại <code className="rounded bg-soft px-1.5">{from}</code>.
+          </>
+        )}
       </p>
     </PageContainer>
   )
@@ -215,11 +237,35 @@ function Toolbar({
           </select>
           <Toggle checked={signedIn} onChange={onSignedIn} label="Đã đăng nhập" />
           <Toggle checked={paymentBlocked} onChange={onPaymentBlocked} label="Bị hạn chế thanh toán" disabled={!signedIn} />
+          <ScenarioToggles />
           <p className="text-caption text-text-3">
             Gõ “{MAGIC.empty}” để xem không có kết quả, “{MAGIC.error}” để xem lỗi tải.
           </p>
         </>
       )}
     </aside>
+  )
+}
+
+/** Checkout scenarios (II.7 / II.7b notes); applied the next time the screen loads. */
+function ScenarioToggles() {
+  const [, force] = useState(0)
+  const toggle = (key: 'pendingCheckout' | 'noAddress' | 'itemsInvalidOnPlace', label: string) => (
+    <Toggle
+      checked={scenario[key]}
+      onChange={(value) => {
+        scenario[key] = value
+        force((n) => n + 1)
+      }}
+      label={label}
+    />
+  )
+  return (
+    <div className="flex flex-col gap-2 border-t border-line pt-2">
+      <span className="text-caption text-text-3">Thanh toán (áp dụng khi mở lại màn):</span>
+      {toggle('pendingCheckout', 'Đã có đơn chờ thanh toán')}
+      {toggle('noAddress', 'Chưa có địa chỉ')}
+      {toggle('itemsInvalidOnPlace', 'Hết hàng lúc bấm Đặt hàng')}
+    </div>
   )
 }
