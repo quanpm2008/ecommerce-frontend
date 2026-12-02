@@ -1,19 +1,18 @@
 import { useSyncExternalStore } from 'react'
-import type { AuthTokens, UserSelfProfile } from '../types'
+import type { AccessMode, AuthTokens, RoleCode, UserSelfProfile } from '../types'
 import { apiRequest } from './api/client'
 
 /**
- * Signed-in session: tokens + the profile returned at login.
- *
- * Kept in localStorage so a reload stays signed in. Trade-off: readable by any
- * script on the page (XSS). An httpOnly refresh cookie would be safer but needs
- * backend support; revisit before production.
+ * Signed-in session: short-lived access token + user profile.
+ * Refresh tokens live in an HttpOnly SameSite=Strict cookie managed by
+ * identity-service (`/api/v1/identity/auth/refresh`), never in JS storage.
  */
 export type Session = {
   accessToken: string
-  refreshToken: string
   /** Epoch ms when the access token expires. */
   expiresAt: number
+  accountType?: RoleCode
+  accessMode?: AccessMode
   profile: UserSelfProfile
 }
 
@@ -52,31 +51,30 @@ export const session = {
 
   isExpired: () => !!current && Date.now() >= current.expiresAt - EXPIRY_MARGIN_MS,
 
-  /** Store the result of login / refresh. */
+  /** Store the result of login / google login / refresh. */
   start(tokens: AuthTokens) {
     save({
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       expiresAt: Date.now() + tokens.accessTokenExpiresIn * 1000,
+      accountType: tokens.accountType ?? tokens.profile.accountType,
+      accessMode: tokens.accessMode ?? tokens.profile.accessMode,
       profile: tokens.profile,
     })
   },
 
-  /** Replace the cached profile (e.g. after PATCH /users/me). */
+  /** Replace the cached profile (e.g. after PATCH /users/me or PATCH /sellers/me). */
   setProfile(profile: UserSelfProfile) {
-    if (current) save({ ...current, profile })
+    if (current) save({ ...current, profile, accessMode: profile.accessMode ?? current.accessMode })
   },
 
   clear: () => save(null),
 
   /**
-   * POST /auth/refresh with the stored refresh token. Concurrent callers share
-   * one request. On failure the session is cleared (user must sign in again).
+   * POST /v1/identity/auth/refresh using the HttpOnly `refresh_token` cookie.
+   * Concurrent callers share one request. On failure the local session is cleared.
    */
   refresh(): Promise<boolean> {
-    const refreshToken = current?.refreshToken
-    if (!refreshToken) return Promise.resolve(false)
-    refreshing ??= apiRequest<AuthTokens>('/v1/identity/auth/refresh', { body: { refreshToken }, auth: false })
+    refreshing ??= apiRequest<AuthTokens>('/v1/identity/auth/refresh', { method: 'POST', auth: false })
       .then((tokens) => {
         session.start(tokens)
         return true

@@ -10,7 +10,7 @@ type Options<F extends Record<string, string>> = {
 }
 
 /**
- * Form state for the auth screens: values, per-field errors, a form-level
+ * Form state for the auth and account screens: values, per-field errors, a form-level
  * error and the submitting flag. Errors on a field clear as soon as it changes.
  */
 export function useAuthForm<F extends Record<string, string>>({ initialValues, validate, submit }: Options<F>) {
@@ -30,6 +30,12 @@ export function useAuthForm<F extends Record<string, string>>({ initialValues, v
         setErrors((current) => (current[name] ? { ...current, [name]: undefined } : current))
       },
     }
+  }
+
+  /** Set a value programmatically (selects, dependent fields); clears that field's error. */
+  function setValue(name: keyof F & string, value: string) {
+    setValues((current) => ({ ...current, [name]: value }))
+    setErrors((current) => (current[name] ? { ...current, [name]: undefined } : current))
   }
 
   /** Runs client validation; focuses the first invalid field. */
@@ -76,7 +82,7 @@ export function useAuthForm<F extends Record<string, string>>({ initialValues, v
     }
   }
 
-  return { values, field, formError, submitting, validateAll, run, handleSubmit }
+  return { values, field, setValue, formError, submitting, validateAll, run, handleSubmit }
 }
 
 function hasErrors(errors: object | undefined) {

@@ -1,21 +1,23 @@
 /**
- * Order Service (§6.4) and Payment Service (§6.5) DTOs used by customer screens.
- *
- * One checkout (CheckoutSession, code "TT-…") = N orders (one per seller,
- * code "DH-…"), paid once. Order state machine: database.docx §8.2B.
+ * Order Service (/api/v1/orders/**) and Payment Service (/api/v1/payments/**) DTOs
+ * synced with order-service and payment-service source code.
  */
 import type { IsoDateTime, Uuid, Vnd } from './common'
 import type { Address, SellerRef } from './identity'
 
 export type CheckoutSource = 'CART' | 'BUY_NOW'
 
-export type CheckoutSessionStatus = 'AWAITING_PAYMENT' | 'PAID' | 'PAYMENT_FAILED' | 'EXPIRED' | 'CANCELLED'
+/** Backend uses AWAITING_PAYMENT | PAID | CLOSED (with closeReason); legacy mocks may include PAYMENT_FAILED | EXPIRED | CANCELLED. */
+export type CheckoutSessionStatus =
+  | 'AWAITING_PAYMENT'
+  | 'PAID'
+  | 'CLOSED'
+  | 'PAYMENT_FAILED'
+  | 'EXPIRED'
+  | 'CANCELLED'
 
-/**
- * AWAITING_PAYMENT "Chờ thanh toán", PAYMENT_FAILED "Thanh toán thất bại",
- * EXPIRED "Hết hạn", PAID "Chờ xử lý", PACKING "Đang đóng gói",
- * DELIVERED "Đã giao — chờ khách xác nhận", CONFIRMED "Đã xác nhận", CANCELLED "Đã hủy".
- */
+export type CheckoutCloseReason = 'PAYMENT_FAILED' | 'EXPIRED'
+
 export type OrderStatus =
   | 'AWAITING_PAYMENT'
   | 'PAYMENT_FAILED'
@@ -28,10 +30,13 @@ export type OrderStatus =
 
 export type CancelledBy = 'CUSTOMER' | 'SELLER' | 'SYSTEM' | 'ADMIN'
 
-/** P-21a — not final yet. */
-export type CustomerCancelReason = 'CHANGED_MIND' | 'ORDERED_BY_MISTAKE' | 'FOUND_BETTER_PRICE' | 'ADDRESS_CHANGE' | 'OTHER'
+export type CustomerCancelReason =
+  | 'CHANGED_MIND'
+  | 'ORDERED_BY_MISTAKE'
+  | 'FOUND_BETTER_PRICE'
+  | 'ADDRESS_CHANGE'
+  | 'OTHER'
 
-/** P-21b — not final yet. */
 export type SellerRejectReason = 'DEFECTIVE' | 'OUT_OF_STOCK_ACTUAL' | 'CANNOT_DELIVER' | 'OTHER'
 
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED'
@@ -39,16 +44,34 @@ export type RefundStatus = 'PENDING' | 'SUCCESS' | 'FAILED'
 export type RefundScope = 'ORDER' | 'FULL_CHECKOUT'
 export type RefundReason = 'CUSTOMER_CANCEL' | 'SELLER_REJECT' | 'SELLER_CANCEL' | 'SELLER_TIMEOUT' | 'LATE_PAYMENT'
 export type PaymentRefundState = 'NONE' | 'PARTIALLY_REFUNDED' | 'REFUNDED'
+export type PaymentIssueType = 'PAYMENT_PENDING' | 'REFUND_FAILED' | 'REFUND_STUCK' | 'MANUAL_REVIEW'
 
-/** Hint for enabling buttons; the API re-checks every action. */
-export type SessionAction = 'PAY' | 'CANCEL'
-export type OrderAction = 'PAY' | 'CANCEL_SESSION' | 'CANCEL' | 'CONFIRM_RECEIPT' | 'REVIEW'
+export type SessionAction = 'OPEN_PAYMENT_LINK' | 'PAY' | 'CANCEL'
+export type OrderAction =
+  | 'PAY'
+  | 'CANCEL_SESSION'
+  | 'CANCEL'
+  | 'CONFIRM_RECEIPT'
+  | 'REVIEW'
+  | 'START_PACKING'
+  | 'MARK_DELIVERED'
+  | 'REJECT'
 
-/** Address snapshot stored on the checkout/orders. */
 export type ShippingAddress = Pick<
   Address,
   'recipientName' | 'recipientPhone' | 'provinceCode' | 'provinceName' | 'wardCode' | 'wardName' | 'addressDetail'
 >
+
+/** Short readable code when backend returns UUIDs without human-readable codes. */
+export function shortOrderCode(id: string, code?: string | null): string {
+  if (code) return code.startsWith('#') ? code : `#${code}`
+  return `#DH-${id.slice(0, 8).toUpperCase()}`
+}
+
+export function shortCheckoutCode(id: string, code?: string | null): string {
+  if (code) return code.startsWith('#') ? code : `#${code}`
+  return `#TT-${id.slice(0, 8).toUpperCase()}`
+}
 
 /* ---------- Checkout (II.7, II.7b) ---------- */
 
@@ -67,7 +90,6 @@ export type CheckoutPreviewOrder = {
   orderTotalVnd: Vnd
 }
 
-/** Per-line problem: the order cannot be placed until fixed. */
 export type CheckoutIssue = {
   productId: Uuid
   cartItemId: Uuid | null
@@ -75,14 +97,13 @@ export type CheckoutIssue = {
   availableQuantity?: number
 }
 
-/** Whole-checkout blocker. CHECKOUT_PENDING_EXISTS carries checkoutSessionId. */
 export type CheckoutBlocker = {
   code: 'PROFILE_INCOMPLETE' | 'CHECKOUT_PENDING_EXISTS' | 'CUSTOMER_PAYMENT_BLOCKED'
   checkoutSessionId?: Uuid
   [key: string]: unknown
 }
 
-/** POST /orders/checkout/preview */
+/** POST /v1/orders/checkout/preview */
 export type CheckoutPreviewRequest =
   | { source: 'CART'; cartItemIds: Uuid[] }
   | { source: 'BUY_NOW'; buyNowItem: { productId: Uuid; quantity: number } }
@@ -90,46 +111,54 @@ export type CheckoutPreviewRequest =
 export type CheckoutPreview = {
   source: CheckoutSource
   orders: CheckoutPreviewOrder[]
-  /** Always 0. */
   shippingFeeVnd: Vnd
   totalAmountVnd: Vnd
   defaultAddress: Address | null
   issues: CheckoutIssue[]
   blockers: CheckoutBlocker[]
   canPlaceOrder: boolean
+  /** Signed quote token returned by order-service for POST /v1/orders/checkout/pay. */
+  quoteToken?: string | null
   isSimulated: boolean
 }
 
-/** POST /orders/checkout-sessions (Idempotency-Key required). */
+/** POST /v1/orders/checkout/pay (Idempotency-Key UUID header required). */
+export type CheckoutPayRequest = {
+  quoteToken: string
+  addressId: Uuid
+}
+
+/** Legacy alias kept for preview compatibility. */
 export type CreateCheckoutSessionRequest = CheckoutPreviewRequest & { addressId: Uuid }
 
 /* ---------- Orders (II.8, II.9, II.9b) ---------- */
 
 export type OrderSummary = {
   orderId: Uuid
-  orderCode: string
+  orderCode?: string
   checkoutSessionId: Uuid
-  checkoutCode: string
+  checkoutCode?: string
   seller: SellerRef
   status: OrderStatus
   totalAmountVnd: Vnd
   itemCount: number
-  firstItem: { productName: string; coverImageUrl: string | null }
+  firstItem: { productName: string; coverImageUrl: string | null } | null
   createdAt: IsoDateTime
   paidAt: IsoDateTime | null
   refundStatus: RefundStatus | null
 }
 
-/** GET /orders/checkout-sessions/{id}, /current, and POST create/cancel. */
+/** GET /v1/orders/checkout-sessions/{id}, /current, POST /checkout/pay. */
 export type CheckoutSession = {
   checkoutSessionId: Uuid
-  checkoutCode: string
+  checkoutCode?: string
   source: CheckoutSource
   status: CheckoutSessionStatus
-  paymentStatus: 'NONE' | PaymentStatus
+  closeReason?: CheckoutCloseReason | null
+  paymentStatus: 'NONE' | PaymentStatus | null
+  paymentUrl?: string | null
   totalAmountVnd: Vnd
   shippingFeeVnd: Vnd
-  /** Payment deadline (P-01) — drives the "còn mm:ss" countdown. */
   expiresAt: IsoDateTime
   paidAt: IsoDateTime | null
   shippingAddress: ShippingAddress
@@ -151,13 +180,9 @@ export type OrderItem = {
 export type OrderTimelineEntry = {
   status: OrderStatus
   at: IsoDateTime
-  actor: CancelledBy
+  actor: CancelledBy | string
 }
 
-/**
- * Shape not spelled out in api.docx; built from DB columns
- * cancel_reason, cancelled_by_type, cancelled_at (database.docx §3.6.2).
- */
 export type OrderCancellation = {
   cancelledByType: CancelledBy
   reasonCode: CustomerCancelReason | SellerRejectReason | (string & {})
@@ -168,13 +193,15 @@ export type OrderCancellation = {
 export type Refund = {
   refundId: Uuid
   paymentId: Uuid
-  /** null when scope is FULL_CHECKOUT. */
   orderId: Uuid | null
   scope: RefundScope
   amountVnd: Vnd
   reason: RefundReason
   status: RefundStatus
+  retryCycle?: number
   retryCount: number
+  customerRetryRequired?: boolean
+  canRetryRefund?: boolean
   providerRefundId: string | null
   createdAt: IsoDateTime
   completedAt: IsoDateTime | null
@@ -189,21 +216,18 @@ export type OrderReviewSummaryItem = {
   canReview: boolean
 }
 
-/** GET /orders/me/{orderId} */
+/** GET /v1/orders/me/{orderId} */
 export type CustomerOrderDetail = OrderSummary & {
   shippingFeeVnd: Vnd
   items: OrderItem[]
   shippingAddress: ShippingAddress
-  trackingNumber: string | null
-  /** Seller must deliver or reject before this (7 days from paidAt). */
+  trackingNumber?: string | null
   sellerActionDueAt: IsoDateTime | null
   deliveredAt: IsoDateTime | null
-  /** Auto-confirmed after this (7 days from deliveredAt). */
   customerConfirmDueAt: IsoDateTime | null
   confirmedAt: IsoDateTime | null
   cancellation: OrderCancellation | null
   refund: Refund | null
-  /** Cancelled but the refund is still being created — poll again. */
   refundPendingCreation: boolean
   reviewSummary: OrderReviewSummaryItem[]
   timeline: OrderTimelineEntry[]
@@ -211,16 +235,18 @@ export type CustomerOrderDetail = OrderSummary & {
   isSimulated: boolean
 }
 
-/** POST /orders/me/{orderId}/cancel. reasonNote required when OTHER. */
+/** POST /v1/orders/me/{orderId}/cancel. reasonNote required when OTHER. */
 export type CancelOrderRequest = {
   reasonCode: CustomerCancelReason
   reasonNote?: string
 }
 
-/**
- * Status tabs of II.8 "Đơn mua" → `status` query (api.docx §4.2).
- * Empty array = all.
- */
+/** POST /v1/orders/seller/orders/{orderId}/reject. reasonNote required when OTHER. */
+export type RejectOrderRequest = {
+  reasonCode: SellerRejectReason
+  reasonNote?: string
+}
+
 export const CUSTOMER_ORDER_TABS = [
   { key: 'all', label: 'Tất cả', statuses: [] },
   { key: 'awaiting-payment', label: 'Chờ thanh toán', statuses: ['AWAITING_PAYMENT'] },
@@ -230,21 +256,171 @@ export const CUSTOMER_ORDER_TABS = [
   { key: 'cancelled', label: 'Đã hủy / Thất bại', statuses: ['CANCELLED', 'PAYMENT_FAILED', 'EXPIRED'] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; statuses: readonly OrderStatus[] }>
 
-/* ---------- Payment (II.P1) ---------- */
+export const SELLER_ORDER_TABS = [
+  { key: 'all', label: 'Tất cả', statuses: [] },
+  { key: 'paid', label: 'Chờ xử lý', statuses: ['PAID'] },
+  { key: 'packing', label: 'Đang đóng gói', statuses: ['PACKING'] },
+  { key: 'delivered', label: 'Đã giao – chờ khách xác nhận', statuses: ['DELIVERED'] },
+  { key: 'confirmed', label: 'Đã xác nhận', statuses: ['CONFIRMED'] },
+  { key: 'cancelled', label: 'Đã hủy', statuses: ['CANCELLED'] },
+] as const satisfies ReadonlyArray<{ key: string; label: string; statuses: readonly OrderStatus[] }>
 
-/** POST /payments → 201 SUCCESS/FAILED, 202 PENDING (poll). */
+/* ---------- Seller Orders & Inventory (III.2, III.3, III.4b) ---------- */
+
+export type SellerOrderSummary = {
+  orderId: Uuid
+  checkoutSessionId: Uuid
+  status: OrderStatus
+  totalAmountVnd: Vnd
+  paidAt: IsoDateTime | null
+  sellerActionDueAt: IsoDateTime | null
+  customerConfirmDueAt: IsoDateTime | null
+  items: Array<{ productName: string; quantity: number }>
+  allowedActions: OrderAction[]
+}
+
+export type SellerOrderDetail = {
+  orderId: Uuid
+  checkoutSessionId: Uuid
+  status: OrderStatus
+  totalAmountVnd: Vnd
+  shippingFeeVnd: Vnd
+  items: OrderItem[]
+  shippingAddress: ShippingAddress
+  paidAt: IsoDateTime | null
+  sellerActionDueAt: IsoDateTime | null
+  deliveredAt: IsoDateTime | null
+  customerConfirmDueAt: IsoDateTime | null
+  confirmedAt: IsoDateTime | null
+  cancellation: OrderCancellation | null
+  timeline: OrderTimelineEntry[]
+  allowedActions: OrderAction[]
+  commissionBps: number
+  commissionAmountVnd: Vnd
+  sellerAmountVnd: Vnd
+  isSimulated: boolean
+}
+
+export type InventoryItem = {
+  productId: Uuid
+  productName: string
+  onHandQuantity: number
+  reservedQuantity: number
+  availableQuantity: number
+  version: number
+  updatedAt: IsoDateTime
+}
+
+export type StockMovementType = 'IMPORT' | 'MANUAL_ADJUST' | 'SOLD' | 'RESTOCK'
+
+export type StockMovement = {
+  movementId: Uuid
+  movementType: StockMovementType
+  quantityDelta: number
+  orderItemId: Uuid | null
+  orderId: Uuid | null
+  actorType: 'USER' | 'SYSTEM'
+  note: string | null
+  createdAt: IsoDateTime
+}
+
+/* ---------- Admin Orders & Payments (IV.1, IV.8, IV.9) ---------- */
+
+export type AdminOrderSummary = {
+  orderId: Uuid
+  checkoutSessionId: Uuid
+  status: OrderStatus
+  totalAmountVnd: Vnd
+  paidAt: IsoDateTime | null
+  seller: SellerRef
+  createdAt: IsoDateTime
+  itemCount: number
+  firstItem: { productName: string; coverImageUrl: string | null } | null
+  refundStatus: RefundStatus | null
+  sellerActionDueAt: IsoDateTime | null
+  customerConfirmDueAt: IsoDateTime | null
+  customerId: Uuid
+  customerName: string
+}
+
+export type AdminOrderDetail = {
+  orderId: Uuid
+  checkoutSessionId: Uuid
+  status: OrderStatus
+  totalAmountVnd: Vnd
+  shippingFeeVnd: Vnd
+  items: OrderItem[]
+  shippingAddress: ShippingAddress
+  paidAt: IsoDateTime | null
+  sellerActionDueAt: IsoDateTime | null
+  deliveredAt: IsoDateTime | null
+  customerConfirmDueAt: IsoDateTime | null
+  confirmedAt: IsoDateTime | null
+  cancellation: OrderCancellation | null
+  timeline: OrderTimelineEntry[]
+  allowedActions: OrderAction[]
+  commissionBps: number
+  commissionAmountVnd: Vnd
+  sellerAmountVnd: Vnd
+  seller?: SellerRef
+  customer: {
+    customerId: Uuid
+    fullName: string
+    email: string
+  }
+  checkoutSession: {
+    checkoutSessionId: Uuid
+    status: CheckoutSessionStatus
+    expiresAt: IsoDateTime
+    paidAt: IsoDateTime | null
+  }
+  isSimulated: boolean
+}
+
+/* ---------- Payment (II.P1, IV.8, IV.9) ---------- */
+
 export type Payment = {
   paymentId: Uuid
   checkoutSessionId: Uuid
   amountVnd: Vnd
-  currency: 'VND'
+  currency: 'VND' | string
   provider: string
   status: PaymentStatus
+  collectionClosedAt?: IsoDateTime | null
   providerTransactionId: string | null
   errorCode: string | null
   refundedAmountVnd: Vnd
   refundState: PaymentRefundState
+  paymentUrl?: string | null
+  expiresAt?: IsoDateTime | null
   createdAt: IsoDateTime
   completedAt: IsoDateTime | null
+  isSimulated: boolean
+}
+
+export type AdminPaymentView = Payment & {
+  refunds: Refund[]
+  manualNote: string | null
+}
+
+export type PaymentIssue = {
+  issueType: PaymentIssueType
+  paymentId: Uuid | null
+  refundId: Uuid | null
+  checkoutSessionId: Uuid | null
+  orderId: Uuid | null
+  amountVnd: Vnd
+  since: IsoDateTime
+  retryCount: number
+  displayReason: string
+  nextRetryAt: IsoDateTime | null
+}
+
+export type AdminPaymentSummary = {
+  collectedVnd: Vnd
+  refundedVnd: Vnd
+  pendingRefundVnd: Vnd
+  pendingPaymentCount: number
+  failedRefundCount: number
   isSimulated: boolean
 }

@@ -3,24 +3,26 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
 /**
- * Dev server on :3000 — the same port as the Docker image (compose.yaml), so
- * links the backend puts in emails (identity.password-reset.link-base =
- * http://localhost:3000/reset-password) open this app.
+ * Dev server on :5173 — matches backend defaults for:
+ * - gateway.cors.allowed-origins (http://localhost:5173)
+ * - identity.session-cookie.allowed-origins (http://localhost:5173)
+ * - identity.password-reset.link-base (http://localhost:5173/reset-password)
+ * - identity.seller-reapplication.link-base (http://localhost:5173/seller/reapply)
+ * - payment-simulator return URL (http://localhost:5173/checkout/{sessionId})
  *
- * The gateway has no routes yet, so in dev each service is proxied directly.
- * Same-origin requests also avoid CORS. When the gateway is ready, replace
- * these entries with a single '/api' → gateway proxy.
+ * All `/api/**` calls proxy to gateway-service (:8081) on the same origin so
+ * HttpOnly refresh cookies work without cross-origin friction.
  */
-const IDENTITY_URL = process.env.IDENTITY_URL ?? 'http://localhost:8083'
+const GATEWAY_URL = process.env.GATEWAY_URL ?? 'http://localhost:8081'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 3000,
+    port: 5173,
     strictPort: true,
     proxy: {
-      '/api/v1/identity': { target: IDENTITY_URL, changeOrigin: true },
+      '/api': { target: GATEWAY_URL, changeOrigin: true },
     },
   },
 })
