@@ -1,12 +1,11 @@
 /**
  * Real `onSubmit` handlers for the auth screens (I.1–I.7): map form values to
- * the API, call identity-service, and turn API errors into the FormResult the
- * screens already know how to display.
+ * identity-service (/api/v1/identity/auth/*), and turn API errors into FormResult.
  */
 import { ApiError } from '../../services/api/client'
 import * as identity from '../../services/api/identity'
 import { session } from '../../services/session'
-import type { UserSelfProfile } from '../../types'
+import type { AccountType, UserSelfProfile } from '../../types'
 import type {
   AuthRole,
   CustomerRegisterFields,
@@ -21,9 +20,18 @@ import type {
   SellerRegisterValues,
 } from './types'
 
+const ROLE_TO_ACCOUNT_TYPE: Record<AuthRole, AccountType> = {
+  customer: 'CUSTOMER',
+  seller: 'SELLER',
+  admin: 'ADMIN',
+}
+
 const MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
   ACCOUNT_DISABLED: 'Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ.',
+  ACCOUNT_BANNED: 'Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.',
+  SELLER_PENDING_APPROVAL: 'Hồ sơ của bạn đang chờ duyệt. Kết quả sẽ được gửi qua email.',
+  SELLER_REJECTED: 'Hồ sơ người bán đã bị từ chối. Vui lòng kiểm tra email để nộp lại hồ sơ.',
   WRONG_AUTH_METHOD: 'Email này đã đăng ký bằng Google. Vui lòng chọn "Tiếp tục với Google".',
   RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   NETWORK_ERROR: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
@@ -39,7 +47,7 @@ const FIELD_CODES: Record<string, [string, string]> = {
   PASSWORD_POLICY_VIOLATION: ['password', 'Mật khẩu chưa đạt yêu cầu: tối thiểu 8 ký tự, có chữ hoa, chữ thường, chữ số.'],
 }
 
-/** API field name → form field name (they differ only where the form is friendlier). */
+/** API field name → form field name. */
 const API_FIELDS: Record<string, string> = {
   phoneNumber: 'phone',
   contactPhone: 'phone',
@@ -63,35 +71,43 @@ export function toFormResult<F>(error: unknown): FormResult<F> {
     if (Object.keys(fieldErrors).length > 0) return { fieldErrors: fieldErrors as FieldErrors<F> }
   }
 
-  return { formError: MESSAGES[error.code] ?? FALLBACK }
+  return { formError: MESSAGES[error.code] ?? (error.message || FALLBACK) }
 }
 
 /**
- * Login succeeds for every account; whether it may enter a given app depends on
- * the profile (api.docx §3.2.1). Returns the reason to refuse, or undefined.
+ * Whether a signed-in profile may enter a given role app (customer/seller/admin).
+ * Returns the reason to refuse, or undefined if allowed.
  */
 export function accessDenied(role: AuthRole, profile: UserSelfProfile): string | undefined {
+  const mode = profile.accessMode
+  if (mode === 'LOGIN_BLOCKED' || mode === 'BLOCKED') {
+    const reason = profile.customerProfile?.banReason ?? profile.sellerProfile?.banReason
+    return `Tài khoản của bạn đã bị khóa${reason ? `: ${reason}` : ''}. Vui lòng liên hệ hỗ trợ.`
+  }
+
   if (role === 'admin') {
-    return profile.roles.includes('ADMIN') ? undefined : 'Tài khoản không có quyền quản trị.'
+    return profile.roles.includes('ADMIN') || profile.accountType === 'ADMIN'
+      ? undefined
+      : 'Tài khoản không có quyền quản trị.'
   }
 
   if (role === 'seller') {
     const seller = profile.sellerProfile
     if (!seller) return 'Email này chưa đăng ký bán hàng. Vui lòng gửi hồ sơ đăng ký.'
-    if (seller.status === 'BANNED') {
-      return `Tài khoản người bán đã bị cấm${seller.banReason ? `: ${seller.banReason}` : ''}.`
-    }
     if (seller.approvalStatus === 'PENDING') return 'Hồ sơ của bạn đang chờ duyệt. Kết quả sẽ được gửi qua email.'
     if (seller.approvalStatus === 'REJECTED') {
       return `Hồ sơ đã bị từ chối${seller.rejectionReason ? `: ${seller.rejectionReason}` : ''}. Vui lòng gửi hồ sơ mới.`
     }
-    return profile.roles.includes('SELLER') ? undefined : 'Tài khoản người bán chưa được kích hoạt.'
+    // Banned sellers with remaining obligations (ORDERS_AND_WITHDRAWAL / WITHDRAWAL_ONLY / OBLIGATIONS_READ_ONLY)
+    // are allowed into the seller portal to fulfill open orders or withdraw available funds.
+    return profile.roles.includes('SELLER') || profile.accountType === 'SELLER'
+      ? undefined
+      : 'Tài khoản người bán chưa được kích hoạt.'
   }
 
   const customer = profile.customerProfile
   if (!customer) return 'Tài khoản này chưa có hồ sơ mua hàng.'
-  // Banned after paying (PAYMENT_BLOCKED) may still sign in to follow orders; the shell shows a banner.
-  if (customer.accessMode === 'BLOCKED') {
+  if (customer.accessMode === 'LOGIN_BLOCKED' || customer.accessMode === 'BLOCKED') {
     return `Tài khoản của bạn đã bị khóa${customer.banReason ? `: ${customer.banReason}` : ''}. Vui lòng liên hệ hỗ trợ.`
   }
   return undefined
@@ -100,11 +116,15 @@ export function accessDenied(role: AuthRole, profile: UserSelfProfile): string |
 /** I.3 / I.4 / I.5 */
 export async function submitLogin(role: AuthRole, values: LoginValues): Promise<FormResult<LoginValues> | void> {
   try {
-    const tokens = await identity.login(values)
+    const tokens = await identity.login({
+      email: values.email,
+      password: values.password,
+      accountType: ROLE_TO_ACCOUNT_TYPE[role],
+    })
     const denied = accessDenied(role, tokens.profile)
     if (denied) {
-      // Revoke only the session this attempt opened; keep any existing one (e.g. signed in as customer).
-      await identity.revoke(tokens.refreshToken).catch(() => undefined)
+      session.start(tokens)
+      await identity.logout().catch(() => undefined)
       return { formError: denied }
     }
     session.start(tokens)
@@ -113,12 +133,7 @@ export async function submitLogin(role: AuthRole, values: LoginValues): Promise<
   }
 }
 
-/**
- * I.1 — Figma: "Đăng ký thành công" popup, then the home page signed in.
- * Register returns no tokens (api.docx §6.1), so sign in right after with the
- * same credentials. If that second call fails the registration still counts;
- * the page then sends the user to the login screen (session stays empty).
- */
+/** I.1 — Register customer, then auto-login with the same credentials. */
 export async function submitCustomerRegister(
   values: CustomerRegisterValues,
 ): Promise<FormResult<CustomerRegisterFields> | void> {
@@ -136,16 +151,15 @@ export async function submitCustomerRegister(
   await submitLogin('customer', { email: values.email, password: values.password })
 }
 
-/** I.2 — one name per seller: the shop name is also stored as users.full_name. */
+/** I.2 — Backend expects `{ email, fullName, phoneNumber, password, confirmPassword }` where `fullName` = shop name. */
 export async function submitSellerRegister(
   values: SellerRegisterValues,
 ): Promise<FormResult<SellerRegisterFields> | void> {
   try {
     await identity.registerSeller({
       email: values.email,
-      sellerName: values.sellerName,
       fullName: values.sellerName,
-      contactPhone: values.phone,
+      phoneNumber: values.phone,
       password: values.password,
       confirmPassword: values.password,
     })

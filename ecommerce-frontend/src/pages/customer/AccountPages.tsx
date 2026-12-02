@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AddressBookScreen, ChangePasswordScreen, ProfileScreen } from '../../features/account'
 import * as account from '../../features/account/integration'
+import { ApiError } from '../../services/api/client'
 import * as identity from '../../services/api/identity'
 import { session, useSession } from '../../services/session'
 
@@ -12,7 +13,7 @@ import { session, useSession } from '../../services/session'
  */
 function useProfile() {
   const current = useSession()
-  // Refresh the cached profile once per visit (name/phone may have changed elsewhere).
+  // Refresh the cached profile once per visit (name/phone/avatar may have changed elsewhere).
   useEffect(() => {
     identity.getMe().then(session.setProfile, () => undefined)
   }, [])
@@ -22,7 +23,22 @@ function useProfile() {
 export function ProfilePage() {
   const profile = useProfile()
   if (!profile) return null
-  return <ProfileScreen profile={profile} onSave={account.saveProfile} />
+  return (
+    <ProfileScreen
+      profile={profile}
+      onSave={account.saveProfile}
+      onUploadAvatar={async (file) => {
+        try {
+          const objectKey = await identity.uploadAvatar(file)
+          const updated = await identity.updateMe({ avatarObjectKey: objectKey })
+          session.setProfile(updated)
+        } catch (error) {
+          if (error instanceof ApiError) return error.message || 'Không tải được ảnh đại diện.'
+          return 'Không tải được ảnh đại diện. Vui lòng thử lại.'
+        }
+      }}
+    />
+  )
 }
 
 const ADDRESSES_KEY = ['identity', 'addresses'] as const
@@ -33,7 +49,6 @@ export function AddressesPage() {
   const addresses = useQuery({ queryKey: ADDRESSES_KEY, queryFn: identity.listAddresses })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY })
 
-  // Regions rarely change: cache them for the whole visit.
   const loadProvinces = useCallback(
     () => queryClient.fetchQuery({ queryKey: ['identity', 'provinces'], queryFn: identity.getProvinces, staleTime: Infinity }),
     [queryClient],
@@ -83,14 +98,13 @@ export function ChangePasswordPage() {
   const profile = useProfile()
   const navigate = useNavigate()
   if (!profile) return null
-  // Google accounts have no local password (II.10c note).
   if (profile.authMethod !== 'LOCAL') return <Navigate to="/account" replace />
   return (
     <ChangePasswordScreen
       fullName={profile.fullName}
       onSubmit={account.changePassword}
       onSuccess={() => {
-        session.clear() // the server already revoked it
+        session.clear()
         navigate('/login', { replace: true })
       }}
     />
