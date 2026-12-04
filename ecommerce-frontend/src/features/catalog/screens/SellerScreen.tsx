@@ -1,4 +1,4 @@
-import { IconBox, IconBuildingStore } from '@tabler/icons-react'
+import { IconBox, IconBuildingStore, IconShieldCheck } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import AppLink from '../../../components/ui/AppLink'
@@ -6,6 +6,7 @@ import Avatar from '../../../components/ui/Avatar'
 import { toneFor } from '../../../components/ui/avatar-tone'
 import { buttonClasses } from '../../../components/ui/button-styles'
 import EmptyState from '../../../components/ui/EmptyState'
+import { SellerCoverArt } from '../../../components/ui/GeometricArt'
 import Pagination from '../../../components/ui/Pagination'
 import type { PageMeta, ProductCard, ProductSort } from '../../../types'
 import { formatMonthYear, formatRating, shopInitials } from '../../../utils/format'
@@ -71,10 +72,16 @@ export default function SellerScreen({
 
   return (
     <PageContainer className="flex flex-col gap-6 pb-14 pt-6">
-      <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
-        <div className="h-24 bg-accent-soft sm:h-[140px]" />
-        <div className="flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:gap-5 sm:px-8 sm:pb-7">
-          <div className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-full bg-surface p-1">
+      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="relative h-28 overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] sm:h-[144px]">
+          <SellerCoverArt seed={seller.sellerId} />
+          <span className="absolute right-4 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-hero-border)] bg-white/90 px-3 py-1 text-caption font-medium text-text shadow-[0_2px_8px_rgba(24,24,27,0.06)]">
+            <IconShieldCheck aria-hidden size={14} className="shrink-0 text-accent" />
+            Người bán đã xác minh
+          </span>
+        </div>
+        <div className="relative flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:gap-5 sm:px-8 sm:pb-7">
+          <div className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-full bg-surface p-1 shadow-[0_4px_14px_rgba(24,24,27,0.08)]">
             <Avatar
               size="l"
               initials={shopInitials(seller.sellerName)}
@@ -91,7 +98,7 @@ export default function SellerScreen({
               {stats.map((stat) => (
                 <div key={stat.label} className="flex flex-col-reverse items-center">
                   <dt className="text-caption text-text-3">{stat.label}</dt>
-                  <dd className="text-h2 text-text">{stat.value}</dd>
+                  <dd className="text-h2 tabular-nums text-text">{stat.value}</dd>
                 </div>
               ))}
             </dl>
@@ -105,6 +112,8 @@ export default function SellerScreen({
       </div>
 
       <ProductGrid
+        columns={5}
+        skeletonCount={15}
         products={products}
         loading={loading}
         error={error}
