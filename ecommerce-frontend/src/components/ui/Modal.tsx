@@ -36,9 +36,9 @@ export default function Modal({
         onClose()
       }}
       className={cn(
-        'm-auto w-[calc(100%-32px)] rounded-card bg-surface p-7 text-text drop-shadow-card',
+        'm-auto w-[calc(100%-32px)] rounded-card border border-line bg-surface p-7 text-text drop-shadow-card',
         maxWidth,
-        'backdrop:bg-text/30',
+        'backdrop:bg-text/35 backdrop:backdrop-blur-[2px]',
         className,
       )}
     >
