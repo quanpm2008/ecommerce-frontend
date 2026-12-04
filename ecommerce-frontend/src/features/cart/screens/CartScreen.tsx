@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconBuildingStore, IconChevronRight, IconInfoCircle, IconShoppingBag, IconTrash } from '@tabler/icons-react'
+import { IconAlertTriangle, IconBuildingStore, IconChevronRight, IconInfoCircle, IconShieldCheck, IconShoppingBag, IconTrash } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import Alert from '../../../components/ui/Alert'
@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button'
 import { buttonClasses } from '../../../components/ui/button-styles'
 import Checkbox from '../../../components/ui/Checkbox'
 import EmptyState from '../../../components/ui/EmptyState'
+import { BannerPattern } from '../../../components/ui/GeometricArt'
 import QtyStepper from '../../../components/ui/QtyStepper'
 import Tag from '../../../components/ui/Tag'
 import type { Cart, CartGroup, CartItem } from '../../../types'
@@ -60,20 +61,29 @@ export default function CartScreen({ cart, loading, error, onRetry, ...rest }: C
   }
   if (cart.groups.length === 0) {
     return (
-      <PageContainer className="flex flex-col gap-4 pb-14 pt-8">
-        <h1 className="text-h1 text-text">Giỏ hàng</h1>
-        <RemovedNotice cart={cart} />
-        <EmptyState
-          icon={<IconShoppingBag size={26} />}
-          title="Giỏ hàng của bạn đang trống"
-          description="Hãy tìm vài món bạn thích và thêm vào giỏ."
-          action={
-            <AppLink href={links.home} className={buttonClasses()}>
-              Mua sắm ngay
-            </AppLink>
-          }
-        />
-      </PageContainer>
+      <div className="flex flex-col">
+        <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-5">
+          <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+          <PageContainer className="relative">
+            <h1 className="text-h1 text-text">Giỏ hàng</h1>
+          </PageContainer>
+        </div>
+        <PageContainer className="flex flex-col gap-4 pb-14 pt-6">
+          <RemovedNotice cart={cart} />
+          <div className="rounded-card border border-line bg-surface">
+            <EmptyState
+              icon={<IconShoppingBag size={26} />}
+              title="Giỏ hàng của bạn đang trống"
+              description="Hãy tìm vài món bạn thích và thêm vào giỏ."
+              action={
+                <AppLink href={links.home} className={buttonClasses()}>
+                  Mua sắm ngay
+                </AppLink>
+              }
+            />
+          </div>
+        </PageContainer>
+      </div>
     )
   }
   return <CartContent cart={cart} {...rest} />
@@ -130,13 +140,26 @@ function CartContent({
   const productCount = cart.summary.lineCount
 
   return (
-    <PageContainer className="flex flex-col gap-6 pb-14 pt-8">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h1 className="text-h1 text-text">Giỏ hàng</h1>
-        <p className="text-body text-text-3">
-          {productCount} sản phẩm từ {sellerCount} người bán
-        </p>
+    <div className="flex flex-col">
+      <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-5">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+        <PageContainer className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-h1 text-text">Giỏ hàng</h1>
+            <p className="text-small tabular-nums text-text-2">
+              {productCount} sản phẩm từ {sellerCount} người bán
+            </p>
+          </div>
+          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 md:flex">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-text">
+              <IconShieldCheck aria-hidden size={13} />
+            </span>
+            <span>Miễn phí vận chuyển · Tự hoàn tiền nếu giao trễ 7 ngày</span>
+          </div>
+        </PageContainer>
       </div>
+
+      <PageContainer className="flex flex-col gap-6 pb-14 pt-6">
 
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -184,11 +207,16 @@ function CartContent({
             </p>
           )}
           <SummaryRow label={`Tạm tính (${selected.length} sản phẩm)`} value={formatVnd(total)} />
-          <SummaryRow label="Phí vận chuyển" value="Miễn phí" />
+          <p className="flex items-center justify-between gap-3 text-body text-text-2">
+            <span>Phí vận chuyển</span>
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+              Miễn phí
+            </span>
+          </p>
           <hr className="border-line" />
           <p className="flex items-baseline justify-between">
             <span className="text-body font-medium text-text">Tổng</span>
-            <span className="text-number text-text">{formatVnd(total)}</span>
+            <span className="text-number tabular-nums text-text">{formatVnd(total)}</span>
           </p>
           <Button size="l" block disabled={selected.length === 0 || cart.paymentBlocked || busy.size > 0} onClick={() => onCheckout(selectedIds)}>
             Thanh toán ({selected.length})
@@ -196,7 +224,8 @@ function CartContent({
           <p className="text-caption text-text-3">Mỗi người bán sẽ tạo một đơn riêng. Bạn thanh toán một lần cho tất cả.</p>
         </aside>
       </div>
-    </PageContainer>
+      </PageContainer>
+    </div>
   )
 }
 
@@ -233,23 +262,23 @@ function GroupCard({
   const allPicked = selectableIds.length > 0 && selectableIds.every((id) => picked.has(id))
 
   return (
-    <section aria-label={group.seller.sellerName} className="rounded-card border border-line bg-surface px-4 py-1.5 sm:px-6">
-      <div className="flex items-center gap-3 py-4">
+    <section aria-label={group.seller.sellerName} className="overflow-hidden rounded-card border border-line bg-surface">
+      <div className="flex items-center gap-3 bg-[#fafcf3] px-4 py-3.5 sm:px-6">
         <Checkbox
           aria-label={`Chọn tất cả của ${group.seller.sellerName}`}
           checked={allPicked}
           disabled={selectableIds.length === 0}
           onChange={(event) => onToggle(selectableIds, event.target.checked)}
         />
-        <IconBuildingStore aria-hidden size={18} className="text-text" />
+        <IconBuildingStore aria-hidden size={18} className="text-accent" />
         <h2 className="text-h3 text-text">{group.seller.sellerName}</h2>
-        <AppLink href={links.seller(group.seller.sellerId)} className="ml-auto flex items-center gap-1 text-small text-text-3 hover:text-text">
+        <AppLink href={links.seller(group.seller.sellerId)} className="ml-auto flex items-center gap-1 text-small font-medium text-accent hover:text-accent-dark">
           Xem shop
           <IconChevronRight aria-hidden size={16} />
         </AppLink>
       </div>
 
-      <ul>
+      <ul className="px-4 sm:px-6">
         {group.items.map((item) => {
           const isBusy = busy.has(item.cartItemId)
           return (

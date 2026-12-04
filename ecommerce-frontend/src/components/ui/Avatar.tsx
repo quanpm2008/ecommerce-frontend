@@ -14,6 +14,7 @@ const sizeClasses: Record<AvatarSize, string> = {
 }
 
 const toneClasses: Record<AvatarTone, string> = {
+  lime: 'bg-[var(--color-hero-soft)] text-success ring-1 ring-inset ring-[var(--color-hero-border)]',
   green: 'bg-accent-soft text-accent-dark',
   sand: 'bg-warn-soft text-warn',
   blue: 'bg-info-soft text-info',

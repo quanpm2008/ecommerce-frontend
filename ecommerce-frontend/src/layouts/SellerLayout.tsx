@@ -71,10 +71,16 @@ export default function SellerLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur-sm sm:px-6">
         <div className="flex items-center gap-3">
-          <Link to="/seller" className="text-h2 font-semibold tracking-tight text-accent">
-            sàn.
+          <Link to="/seller" className="flex shrink-0 items-center gap-2 text-[19px] font-bold leading-none tracking-tight text-text">
+            <span
+              aria-hidden
+              className="flex size-6 items-center justify-center rounded-[6px] bg-[#18181b] text-[13px] font-bold leading-none text-[var(--color-hero)]"
+            >
+              s
+            </span>
+            <span>sàn.</span>
           </Link>
           <Tag tone="green">Kênh Người Bán</Tag>
         </div>
@@ -112,7 +118,7 @@ export default function SellerLayout() {
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-card border border-line bg-surface p-1.5 shadow-lg">
+              <div className="absolute right-0 mt-2 w-56 rounded-card border border-line bg-surface p-1.5 drop-shadow-card">
                 {sellerProfile?.sellerId && (
                   <Link
                     to={`/sellers/${sellerProfile.sellerId}`}
@@ -173,7 +179,7 @@ export default function SellerLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 p-5 sm:p-8">
+        <main className="min-w-0 flex-1 bg-[#f7f7f9] p-5 sm:p-8">
           <div className="mx-auto flex max-w-[1040px] flex-col gap-6">
             {/* Mobile quick nav */}
             <nav className="flex gap-2 overflow-x-auto pb-1 md:hidden" aria-label="Điều hướng nhanh">

@@ -1,91 +1,98 @@
 /*
- * Design tokens from Figma "[UET] Cloud Project — UI Design" › 0. Design system.
- * Theme "Tĩnh lặng": moss green (accent) is the only accent colour;
- * warn/danger only appear when something is wrong.
+ * Design tokens — Theme "sàn. Fresh Minimal" (inspired by Back Market).
+ * Pure white canvas, soft charcoal ink, pastel lime hero signature (#E2F684),
+ * calm teal links/accents, single Be Vietnam Pro sans-serif, crisp 8px button geometry.
  */
 @theme {
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
 
   /* Background & surfaces */
-  --color-bg: #fafaf7;
+  --color-bg: #f8f8fa;
   --color-surface: #ffffff;
-  --color-soft: #f2f1ec;
-  --color-soft-2: #eceae3;
-  --color-line: #e6e4dc;
-  --color-line-strong: #d5d2c8;
+  --color-soft: #f4f4f6;
+  --color-soft-2: #eaeaef;
+  --color-line: #ececf0;
+  --color-line-strong: #d4d4dc;
 
   /* Text */
-  --color-text: #1e1e1b;
-  --color-text-2: #5c5b56;
-  --color-text-3: #8e8c85;
-  --color-placeholder: #b7b4aa;
+  --color-text: #18181b;
+  --color-text-2: #4b4b55;
+  --color-text-3: #686873;
+  --color-placeholder: #858590;
 
-  /* Accent */
-  --color-accent: #0f6e56;
-  --color-accent-dark: #0a5240;
-  --color-accent-soft: #e4f2ec;
+  /* Brand signature (Soft Pastel Lime — announcement bar, hero canvas, highlight badges) */
+  --color-hero: #e2f684;
+  --color-hero-soft: #f4f8e2;
+  --color-hero-border: #dce5b8;
+
+  /* Accent (Calm Teal — text links, Freeship badge, focus/active on white WCAG AA) */
+  --color-accent: #0f766e;
+  --color-accent-dark: #115e59;
+  --color-accent-soft: #ecfdf5;
+
+  /* Semantic success */
+  --color-success: #166534;
+  --color-success-soft: #e6f4ea;
 
   /* Status */
-  --color-warn: #a8531b;
-  --color-warn-soft: #fbefe5;
-  --color-danger: #a3302d;
-  --color-danger-soft: #fbeceb;
-  --color-info: #2c4f8a;
-  --color-info-soft: #e8eef8;
-  --color-star: #c98a1e;
+  --color-warn: #a16207;
+  --color-warn-soft: #fef7e6;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-info: #1d4ed8;
+  --color-info-soft: #eff6ff;
+  --color-star: #d97706;
 
-  /* Typography scale (Calm/*) */
-  --text-display: 40px;
-  --text-display--line-height: 1.15;
+  /* Typography scale (Single Sans-Serif: Be Vietnam Pro) */
+  --text-display: 38px;
+  --text-display--line-height: 1.14;
   --text-display--letter-spacing: -0.025em;
-  --text-display--font-weight: 600;
-  --text-h1: 28px;
-  --text-h1--line-height: 1.25;
+  --text-display--font-weight: 700;
+  --text-h1: 26px;
+  --text-h1--line-height: 1.22;
   --text-h1--letter-spacing: -0.02em;
-  --text-h1--font-weight: 600;
-  --text-h2: 19px;
-  --text-h2--line-height: 1.35;
-  --text-h2--letter-spacing: -0.012em;
-  --text-h2--font-weight: 600;
-  --text-h3: 16px;
+  --text-h1--font-weight: 700;
+  --text-h2: 20px;
+  --text-h2--line-height: 1.28;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 700;
+  --text-h3: 15px;
   --text-h3--line-height: 1.4;
   --text-h3--letter-spacing: -0.005em;
   --text-h3--font-weight: 600;
-  /* Money: always bold black, never accent-coloured. */
-  --text-price-l: 34px;
+  /* Money & KPIs: crisp bold charcoal ink with tabular numerals */
+  --text-price-l: 30px;
   --text-price-l--line-height: 1.2;
-  --text-price-l--letter-spacing: -0.025em;
-  --text-price-l--font-weight: 600;
-  --text-number: 26px;
+  --text-price-l--letter-spacing: -0.02em;
+  --text-price-l--font-weight: 700;
+  --text-number: 24px;
   --text-number--line-height: 1.2;
   --text-number--letter-spacing: -0.015em;
-  --text-number--font-weight: 600;
-  --text-price: 15px;
-  --text-price--line-height: 1.4;
+  --text-number--font-weight: 700;
+  --text-price: 14px;
+  --text-price--line-height: 1.35;
   --text-price--letter-spacing: -0.005em;
-  --text-price--font-weight: 600;
+  --text-price--font-weight: 700;
   --text-body: 14px;
   --text-body--line-height: 1.55;
   --text-small: 13px;
-  --text-small--line-height: 1.5;
+  --text-small--line-height: 1.48;
   --text-caption: 12px;
-  --text-caption--line-height: 1.45;
+  --text-caption--line-height: 1.4;
 
-  /* Radii */
-  --radius-field: 10px;
-  --radius-card: 14px;
-  /* Product images / thumbnails */
-  --radius-media: 16px;
+  /* Radii (crisp rectangular Back Market geometry) */
+  --radius-field: 8px;
+  --radius-card: 12px;
+  --radius-media: 10px;
 
-  /* Elevation (Figma drop shadows) */
-  --drop-shadow-card: 0 20px 24px rgb(31 31 26 / 0.1);
-  --drop-shadow-float: 0 6px 8px rgb(31 31 26 / 0.05);
+  /* Elevation (soft neutral charcoal-tinted shadows) */
+  --drop-shadow-card: 0 12px 28px rgb(24 24 27 / 0.08);
+  --drop-shadow-float: 0 4px 14px rgb(24 24 27 / 0.06);
 
   /* Decorative floating cards on auth screens */
   --animate-float: float var(--float-duration, 6s) ease-in-out infinite;
 
-  /* Drift up and sideways with a slight sway; each card sets its own
-     --float-duration / animation-delay so they never move in sync. */
   @keyframes float {
     0%,
     100% {

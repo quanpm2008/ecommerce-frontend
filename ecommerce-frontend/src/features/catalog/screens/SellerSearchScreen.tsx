@@ -1,10 +1,14 @@
-import { IconBuildingStore } from '@tabler/icons-react'
+import { IconBuildingStore, IconShieldCheck } from '@tabler/icons-react'
 import { useNavigate } from 'react-router'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
+import Avatar from '../../../components/ui/Avatar'
+import { toneFor } from '../../../components/ui/avatar-tone'
 import Chip from '../../../components/ui/Chip'
 import EmptyState from '../../../components/ui/EmptyState'
+import { BannerPattern } from '../../../components/ui/GeometricArt'
 import Pagination from '../../../components/ui/Pagination'
 import type { PageMeta } from '../../../types'
+import { shopInitials } from '../../../utils/format'
 import { ListError } from '../components/ProductGrid'
 import { SellerRow } from '../components/SellerCards'
 import type { ListStatus, SellerSummary } from '../types'
@@ -34,20 +38,50 @@ export default function SellerSearchScreen({
   const navigate = useNavigate()
 
   return (
-    <PageContainer className="flex flex-col gap-6 pb-14 pt-8">
-      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h1 className="text-h1 text-text">{q ? `Người bán phù hợp với “${q}”` : 'Người bán trên sàn'}</h1>
-        {meta && <p className="text-body text-text-3">{meta.totalItems} người bán</p>}
+    <div className="flex flex-col">
+      <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-5">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[400px]" />
+        <PageContainer className="relative flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h1 className="text-h1 text-text">{q ? `Người bán phù hợp với “${q}”` : 'Người bán trên sàn'}</h1>
+              {meta && <p className="text-small tabular-nums text-text-2">{meta.totalItems} người bán</p>}
+            </div>
+
+            <div role="tablist" aria-label="Loại kết quả" className="flex gap-2">
+              <Chip role="tab" aria-selected={false} onClick={() => navigate(links.search({ q }))}>
+                Sản phẩm
+              </Chip>
+              <Chip role="tab" aria-selected active>
+                Người bán
+              </Chip>
+            </div>
+          </div>
+
+          <div className="hidden items-center gap-3 rounded-xl border border-[var(--color-hero-border)] bg-white/85 px-3.5 py-2 md:flex">
+            {sellers.length > 0 && (
+              <div className="flex -space-x-2">
+                {sellers.slice(0, 4).map((seller) => (
+                  <Avatar
+                    key={seller.sellerId}
+                    size="s"
+                    initials={shopInitials(seller.sellerName)}
+                    imageUrl={seller.logoUrl}
+                    tone={toneFor(seller.sellerId)}
+                    className="ring-2 ring-white"
+                  />
+                ))}
+              </div>
+            )}
+            <span className="flex items-center gap-1.5 text-caption font-medium text-text-2">
+              <IconShieldCheck aria-hidden size={15} className="shrink-0 text-accent" />
+              100% shop đã duyệt hồ sơ
+            </span>
+          </div>
+        </PageContainer>
       </div>
 
-      <div role="tablist" aria-label="Loại kết quả" className="flex gap-2">
-        <Chip role="tab" aria-selected={false} onClick={() => navigate(links.search({ q }))}>
-          Sản phẩm
-        </Chip>
-        <Chip role="tab" aria-selected active>
-          Người bán
-        </Chip>
-      </div>
+      <PageContainer className="flex flex-col gap-6 pb-14 pt-6">
 
       {error ? (
         <ListError message={error} onRetry={onRetry} />
@@ -78,6 +112,7 @@ export default function SellerSearchScreen({
       )}
 
       {!error && <Pagination page={page} totalPages={meta?.totalPages ?? 1} onPageChange={onPageChange} />}
-    </PageContainer>
+      </PageContainer>
+    </div>
   )
 }

@@ -134,7 +134,7 @@ export const MAGIC = { error: 'loi', empty: 'xyz', missingSeller: 'sel-khong-ton
 const wait = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** GET /products */
-export async function listProducts(query: ProductQuery, size = 8): Promise<Page<ProductCard>> {
+export async function listProducts(query: ProductQuery, size = 15): Promise<Page<ProductCard>> {
   await wait()
   if (query.q === MAGIC.error) throw new Error('Máy chủ không phản hồi (mock). Vui lòng thử lại.')
   const [field, dir] = (query.sort ?? 'createdAt,desc').split(',') as [keyof MockProduct, 'asc' | 'desc']

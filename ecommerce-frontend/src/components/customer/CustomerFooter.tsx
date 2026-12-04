@@ -5,13 +5,15 @@ import { useCustomerLinks } from './links'
 /** Figma: Footer (4:386). The simulated-payment notice is required by G-15. */
 export default function CustomerFooter() {
   const links = useCustomerLinks()
-  const linkClass = 'transition-colors hover:text-text'
+  const linkClass = 'whitespace-nowrap transition-colors hover:text-text'
 
   return (
-    <footer className="border-t border-line bg-bg pb-[30px] pt-[26px]">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-3 px-4 text-small text-text-3 md:flex-row md:items-center md:gap-6 xl:px-0">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span>© 2026 sàn.</span>
+    <footer className="border-t border-line bg-[#f7f7f9] py-5">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2.5 px-4 text-small text-text-3 sm:px-6 md:flex-row md:items-center md:gap-6">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <span className="whitespace-nowrap">
+            © 2026 <span className="font-bold text-text">sàn.</span>
+          </span>
           <AppLink href={links.about} className={linkClass}>
             Giới thiệu
           </AppLink>

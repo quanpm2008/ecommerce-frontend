@@ -1,13 +1,49 @@
-﻿@import 'tailwindcss';
+@import 'tailwindcss';
 @import './styles/tokens.css';
 
 @layer base {
+  html {
+    scroll-padding-top: 96px;
+  }
+
   body {
-    @apply m-0 min-w-80 bg-bg font-sans text-text antialiased;
+    @apply m-0 min-w-80 bg-bg font-sans text-text antialiased selection:bg-hero selection:text-text;
+    caret-color: var(--color-text);
   }
 
   a:focus-visible,
-  button:focus-visible {
-    @apply rounded outline-2 outline-offset-4 outline-accent;
+  button:focus-visible,
+  summary:focus-visible {
+    @apply rounded outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .text-display,
+  .text-h1,
+  .text-h2 {
+    font-family: var(--font-sans);
+    text-wrap: balance;
+  }
+
+  .text-price-l,
+  .text-number,
+  .text-price {
+    font-variant-numeric: tabular-nums;
+  }
+
+  table thead th {
+    letter-spacing: 0.025em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

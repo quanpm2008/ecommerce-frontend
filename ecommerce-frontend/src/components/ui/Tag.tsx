@@ -6,16 +6,17 @@ import { cn } from '../../utils/cn'
  * Green = done/good, Info = in progress, Warn = needs attention,
  * Danger = error/irreversible, Sim = simulated data.
  */
-export type TagTone = 'neutral' | 'green' | 'warn' | 'danger' | 'info' | 'outline' | 'sim'
+export type TagTone = 'neutral' | 'green' | 'warn' | 'danger' | 'info' | 'outline' | 'sim' | 'hero'
 
 const toneClasses: Record<TagTone, string> = {
   neutral: 'bg-soft text-text-2',
-  green: 'bg-accent-soft text-accent-dark',
+  green: 'bg-success-soft text-success',
   warn: 'bg-warn-soft text-warn',
   danger: 'bg-danger-soft text-danger',
   info: 'bg-info-soft text-info',
   outline: 'border border-line-strong bg-surface text-text-2',
   sim: 'gap-1.5 border border-dashed border-placeholder bg-soft text-text-2',
+  hero: 'bg-hero text-text font-semibold',
 }
 
 export default function Tag({

@@ -1,9 +1,10 @@
-import { IconAdjustmentsHorizontal, IconArrowRight, IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal, IconArrowRight, IconChevronLeft, IconChevronRight, IconSearch, IconTruck } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import AppLink from '../../../components/ui/AppLink'
 import Button from '../../../components/ui/Button'
 import EmptyState from '../../../components/ui/EmptyState'
+import { BannerPattern } from '../../../components/ui/GeometricArt'
 import Pagination from '../../../components/ui/Pagination'
 import type { Category, PageMeta, ProductCard, ProductQuery } from '../../../types'
 import { cn } from '../../../utils/cn'
@@ -28,7 +29,7 @@ export type ProductSearchScreenProps = ListStatus & {
   placeholderFor?: (productId: string) => ReactNode
 }
 
-/** II.2 Kết quả tìm kiếm sản phẩm · UC-B01, B02. */
+/** II.2 Kết quả tìm kiếm sản phẩm · UC-B01, B02. Full-width 5-column grid with horizontal filter bar. */
 export default function ProductSearchScreen({
   query,
   onQueryChange,
@@ -51,22 +52,52 @@ export default function ProductSearchScreen({
   const goTo = (next: number) => onQueryChange({ ...query, page: next })
 
   return (
-    <PageContainer className="flex flex-col gap-6 pb-14 pt-8">
-      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h1 className="text-h1 text-text">{title}</h1>
-        {meta && <p className="text-body text-text-3">{meta.totalItems} sản phẩm</p>}
-        <button
-          type="button"
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen(!filtersOpen)}
-          className="ml-auto flex items-center gap-1.5 self-center text-small font-medium text-text-2 lg:hidden"
-        >
-          <IconAdjustmentsHorizontal aria-hidden size={18} />
-          Bộ lọc{hasFilters && ' •'}
-        </button>
+    <div className="flex flex-col">
+      <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-4">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+        <PageContainer className="relative flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h1 className="text-h1 text-text">{title}</h1>
+            {meta && <p className="text-small tabular-nums text-text-2">{meta.totalItems} sản phẩm</p>}
+          </div>
+          <div className="ml-auto hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 sm:flex">
+            <IconTruck aria-hidden size={14} className="shrink-0 text-accent" />
+            <span>Giá niêm yết · Miễn phí vận chuyển</span>
+          </div>
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="ml-auto flex items-center gap-1.5 self-center rounded-lg border border-[var(--color-hero-border)] bg-surface px-2.5 py-1 text-small font-medium text-text-2 sm:hidden"
+          >
+            <IconAdjustmentsHorizontal aria-hidden size={16} />
+            Bộ lọc{hasFilters && ' •'}
+          </button>
+        </PageContainer>
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+      <PageContainer className="flex flex-col gap-5 pb-14 pt-5">
+
+      {relatedSeller && (
+        <section
+          aria-label="Người bán liên quan"
+          className="flex flex-col gap-2.5 rounded-xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-4 py-3"
+        >
+          <div className="flex items-center gap-3">
+            <h2 className="text-caption font-semibold uppercase tracking-wide text-text-2">Người bán liên quan</h2>
+            <AppLink
+              href={links.search({ q: query.q, tab: 'sellers' })}
+              className="ml-auto flex items-center gap-1 whitespace-nowrap text-small font-medium text-accent hover:text-accent-dark"
+            >
+              Xem thêm người bán
+              <IconArrowRight aria-hidden size={15} />
+            </AppLink>
+          </div>
+          <SellerInline seller={relatedSeller} />
+        </section>
+      )}
+
+      <div className="flex flex-col gap-3">
         <ProductFilters
           key={`${query.categoryId}|${query.minPriceVnd}|${query.maxPriceVnd}`}
           categories={categories}
@@ -82,70 +113,53 @@ export default function ProductSearchScreen({
             })
             setFiltersOpen(false)
           }}
-          className={cn('w-full shrink-0 lg:sticky lg:top-[92px] lg:w-[248px]', !filtersOpen && 'max-lg:hidden')}
+          className={cn(!filtersOpen && 'max-sm:hidden')}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col gap-5">
-          {relatedSeller && (
-            <section aria-label="Người bán liên quan" className="flex flex-col gap-3 rounded-card border border-line bg-surface px-[22px] py-[18px]">
-              <div className="flex items-center gap-3">
-                <h2 className="text-small font-medium text-text-2">Người bán liên quan</h2>
-                <AppLink
-                  href={links.search({ q: query.q, tab: 'sellers' })}
-                  className="ml-auto flex items-center gap-1 text-small font-medium text-accent hover:text-accent-dark"
-                >
-                  Xem thêm người bán
-                  <IconArrowRight aria-hidden size={16} />
-                </AppLink>
-              </div>
-              <SellerInline seller={relatedSeller} />
-            </section>
+        <div className="flex flex-wrap items-center gap-2">
+          <SortChips value={query.sort} onChange={(sort) => onQueryChange({ ...query, sort, page: 1 })} />
+          {totalPages > 1 && (
+            <div className="ml-auto flex items-center gap-1.5">
+              <span className="text-small tabular-nums text-text-2">
+                {page}/{totalPages}
+              </span>
+              <MiniPageButton label="Trang trước" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+                <IconChevronLeft size={16} />
+              </MiniPageButton>
+              <MiniPageButton label="Trang sau" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
+                <IconChevronRight size={16} />
+              </MiniPageButton>
+            </div>
           )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SortChips value={query.sort} onChange={(sort) => onQueryChange({ ...query, sort, page: 1 })} />
-            {totalPages > 1 && (
-              <div className="ml-auto flex items-center gap-2">
-                <span className="text-small text-text-2">
-                  {page}/{totalPages}
-                </span>
-                <MiniPageButton label="Trang trước" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-                  <IconChevronLeft size={16} />
-                </MiniPageButton>
-                <MiniPageButton label="Trang sau" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
-                  <IconChevronRight size={16} />
-                </MiniPageButton>
-              </div>
-            )}
-          </div>
-
-          <ProductGrid
-            columns={3}
-            skeletonCount={6}
-            products={products}
-            loading={loading}
-            error={error}
-            onRetry={onRetry}
-            placeholderFor={placeholderFor}
-            empty={
-              <EmptyState
-                icon={<IconSearch size={26} />}
-                title="Không tìm thấy sản phẩm phù hợp"
-                description="Thử từ khóa khác ngắn gọn hơn, kiểm tra chính tả hoặc bỏ bớt bộ lọc."
-                action={
-                  hasFilters && (
-                    <Button variant="secondary" size="s" onClick={() => onQueryChange({ q: query.q, sort: query.sort, page: 1 })}>
-                      Xóa bộ lọc
-                    </Button>
-                  )
-                }
-              />
-            }
-          />
-          {!error && <Pagination page={page} totalPages={totalPages} onPageChange={goTo} />}
         </div>
       </div>
-    </PageContainer>
+
+      <ProductGrid
+        columns={5}
+        skeletonCount={15}
+        products={products}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
+        placeholderFor={placeholderFor}
+        empty={
+          <EmptyState
+            icon={<IconSearch size={26} />}
+            title="Không tìm thấy sản phẩm phù hợp"
+            description="Thử từ khóa khác ngắn gọn hơn, kiểm tra chính tả hoặc bỏ bớt bộ lọc."
+            action={
+              hasFilters && (
+                <Button variant="secondary" size="s" onClick={() => onQueryChange({ q: query.q, sort: query.sort, page: 1 })}>
+                  Xóa bộ lọc
+                </Button>
+              )
+            }
+          />
+        }
+      />
+      {!error && <Pagination page={page} totalPages={totalPages} onPageChange={goTo} className="pt-2" />}
+      </PageContainer>
+    </div>
   )
 }
 
@@ -166,7 +180,7 @@ function MiniPageButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-8 items-center justify-center rounded-full border border-line bg-surface text-text hover:border-line-strong disabled:cursor-not-allowed disabled:text-placeholder"
+      className="flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-text transition-colors hover:border-line-strong hover:bg-soft disabled:cursor-not-allowed disabled:text-placeholder disabled:hover:border-line disabled:hover:bg-surface"
     >
       {children}
     </button>

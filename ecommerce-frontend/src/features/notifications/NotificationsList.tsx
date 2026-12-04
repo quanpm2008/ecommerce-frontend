@@ -115,7 +115,7 @@ export default function NotificationsList({
               key={item.notificationId}
               className={cn(
                 'group flex items-start gap-3.5 rounded-xl px-4 py-3.5 transition-colors',
-                !item.isRead ? 'bg-bg hover:bg-soft/80' : 'hover:bg-soft/50',
+                !item.isRead ? 'bg-[var(--color-hero-soft)] hover:bg-soft/80' : 'hover:bg-soft/50',
               )}
             >
               <button

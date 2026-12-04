@@ -5,21 +5,22 @@ import { cn } from '../../utils/cn'
  * Primary = main action (max 1 per screen), Secondary = secondary action,
  * Dark = buy now, Danger = irreversible action, Ghost = link-like button.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'danger' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'hero' | 'danger' | 'ghost'
 export type ButtonSize = 's' | 'm' | 'l'
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-dark',
-  secondary: 'border border-line-strong bg-surface text-text hover:bg-soft',
-  dark: 'bg-text text-white hover:bg-text/90',
-  danger: 'bg-danger text-white hover:bg-danger/90',
+  primary: 'bg-accent text-white hover:bg-accent-dark active:opacity-90',
+  secondary: 'border border-line-strong bg-surface text-text hover:border-[#c8c8d2] hover:bg-soft active:bg-soft-2',
+  dark: 'bg-[#1d1d1f] text-white hover:bg-[#323236] active:opacity-90',
+  hero: 'bg-[var(--color-hero)] text-text font-semibold hover:bg-[#d6eb73] active:opacity-90',
+  danger: 'bg-danger text-white hover:bg-danger/90 active:opacity-90',
   ghost: 'text-text-2 hover:bg-soft hover:text-text',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
   s: 'h-8 px-3.5 text-small',
-  m: 'h-[42px] px-5 text-body',
-  l: 'h-[50px] px-6 text-body',
+  m: 'h-10 px-4 text-body',
+  l: 'h-12 px-5 text-body',
 }
 
 export function buttonClasses({
@@ -34,7 +35,7 @@ export function buttonClasses({
   className?: string
 } = {}) {
   return cn(
-    'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors',
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-200',
     'disabled:cursor-not-allowed disabled:opacity-60',
     variantClasses[variant],
     sizeClasses[size],

@@ -25,26 +25,26 @@ export default function QtyStepper({
 }) {
   const step = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)))
   const buttonClass =
-    'flex size-6 items-center justify-center rounded-full text-text transition-colors hover:bg-soft disabled:cursor-not-allowed disabled:text-placeholder disabled:hover:bg-transparent'
+    'flex size-7 items-center justify-center rounded-md text-text transition-colors hover:bg-soft disabled:cursor-not-allowed disabled:text-placeholder disabled:hover:bg-transparent'
 
   return (
     <div
       role="group"
       aria-label={label}
       className={cn(
-        'inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full border border-line-strong bg-surface px-2',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-1',
         disabled && 'opacity-60',
         className,
       )}
     >
       <button type="button" aria-label="Giảm" className={buttonClass} disabled={disabled || value <= min} onClick={() => step(-1)}>
-        <IconMinus size={16} />
+        <IconMinus size={15} />
       </button>
-      <span aria-live="polite" className="min-w-5 text-center text-body font-medium text-text">
+      <span aria-live="polite" className="min-w-6 text-center text-body font-semibold tabular-nums text-text">
         {value}
       </span>
       <button type="button" aria-label="Tăng" className={buttonClass} disabled={disabled || value >= max} onClick={() => step(1)}>
-        <IconPlus size={16} />
+        <IconPlus size={15} />
       </button>
     </div>
   )

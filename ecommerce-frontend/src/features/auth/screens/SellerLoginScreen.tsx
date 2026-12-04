@@ -1,18 +1,16 @@
+import { IconArrowRight, IconBox, IconReceipt, IconWallet } from '@tabler/icons-react'
 import AppLink from '../../../components/ui/AppLink'
+import { AuthPanelArt } from '../../../components/ui/GeometricArt'
 import Tag from '../../../components/ui/Tag'
-import arrowRightIcon from '../../../assets/icons/arrow-right.svg'
-import boxIcon from '../../../assets/icons/feature-box.svg'
-import receiptIcon from '../../../assets/icons/feature-receipt.svg'
-import walletIcon from '../../../assets/icons/feature-wallet.svg'
 import AuthShell from '../components/AuthShell'
 import FloatingNotices from '../components/FloatingNotices'
 import { CardFooterLink } from '../components/FormBits'
 import LoginForm, { type LoginFormProps } from '../components/LoginForm'
 
 const FEATURES = [
-  { icon: boxIcon, text: 'Tự quản lý sản phẩm, ảnh/video và tồn kho' },
-  { icon: receiptIcon, text: 'Nhận đơn riêng của shop từ mỗi lần checkout của khách' },
-  { icon: walletIcon, text: 'Theo dõi doanh thu, hoa hồng, ví và rút tiền (giả lập)' },
+  { icon: IconBox, text: 'Tự quản lý sản phẩm, ảnh/video và tồn kho' },
+  { icon: IconReceipt, text: 'Nhận đơn riêng của shop từ mỗi lần checkout của khách' },
+  { icon: IconWallet, text: 'Theo dõi doanh thu, hoa hồng, ví và rút tiền (giả lập)' },
 ]
 
 /**
@@ -35,29 +33,42 @@ export default function SellerLoginScreen({
       headerRight={
         <AppLink href={shopHref} className="inline-flex items-center gap-1 text-small font-medium text-text-2 hover:text-text">
           Về trang mua sắm
-          <img src={arrowRightIcon} alt="" width={16} height={16} />
+          <IconArrowRight aria-hidden size={16} />
         </AppLink>
       }
       background={<FloatingNotices layout="login" />}
     >
-      <div className="flex w-full max-w-[1120px] flex-col items-center gap-12 lg:flex-row lg:items-start lg:gap-20">
-        <div className="flex w-full flex-1 flex-col items-start gap-[22px] lg:pt-6">
-          <Tag tone="green">Kênh Người Bán</Tag>
-          <p className="text-[32px] leading-[1.15] font-semibold tracking-[-0.025em] text-text lg:text-display">
-            Bán hàng cùng sàn,
-            <br />
-            đơn giản và minh bạch.
-          </p>
-          <p className="text-body text-text-2">Mở gian hàng miễn phí, tiếp cận khách hàng trên toàn nền tảng.</p>
-          <ul className="flex w-full flex-col gap-3.5 pt-2">
-            {FEATURES.map((feature) => (
-              <li key={feature.text} className="flex items-center gap-3.5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface">
-                  <img src={feature.icon} alt="" width={20} height={20} />
-                </span>
-                <span className="text-body text-text">{feature.text}</span>
-              </li>
-            ))}
+      <div className="flex w-full max-w-[1080px] flex-col items-center gap-8 lg:flex-row lg:items-stretch lg:gap-10">
+        <div className="relative flex w-full flex-1 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero)] p-7 sm:p-9">
+          <AuthPanelArt variant="lime" className="absolute inset-0" />
+          <div className="relative flex flex-col items-start gap-4">
+            <Tag tone="outline" className="border-text/15 bg-white/80 text-text">
+              Kênh Người Bán
+            </Tag>
+            <p className="text-[30px] font-bold leading-[1.15] tracking-[-0.025em] text-text lg:text-display">
+              Bán hàng cùng sàn,
+              <br />
+              đơn giản và minh bạch.
+            </p>
+            <p className="max-w-md text-body text-text-2">
+              Mở gian hàng miễn phí, tiếp cận khách hàng trên toàn nền tảng.
+            </p>
+          </div>
+          <ul className="relative flex w-full flex-col gap-3">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon
+              return (
+                <li
+                  key={feature.text}
+                  className="flex items-center gap-3.5 rounded-xl bg-white/90 px-4 py-3 shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-hero)] text-text">
+                    <Icon aria-hidden size={18} stroke={1.8} />
+                  </span>
+                  <span className="text-small font-medium text-text">{feature.text}</span>
+                </li>
+              )
+            })}
           </ul>
         </div>
         <LoginForm

@@ -4,10 +4,10 @@ import { cn } from '../../utils/cn'
 type AlertTone = 'danger' | 'warn' | 'info' | 'success'
 
 const toneClasses: Record<AlertTone, string> = {
-  danger: 'bg-danger-soft text-danger',
-  warn: 'bg-warn-soft text-warn',
-  info: 'bg-info-soft text-info',
-  success: 'bg-accent-soft text-accent-dark',
+  danger: 'border border-danger/20 bg-danger-soft text-danger',
+  warn: 'border border-warn/20 bg-warn-soft text-warn',
+  info: 'border border-info/20 bg-info-soft text-info',
+  success: 'border border-success/20 bg-success-soft text-success',
 }
 
 /** Inline message block for form-level feedback. */

@@ -53,10 +53,10 @@ export default function FloatingNotices({ layout }: { layout: 'register' | 'logi
       {notices.map((notice, index) => (
         <Floating key={notice.title} place={notice.place} index={index}>
           <div
-            className="flex items-center gap-3 rounded-card bg-surface px-4 py-3 drop-shadow-float"
+            className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 drop-shadow-float"
             style={{ rotate: `${notice.rotate}deg`, opacity: notice.opacity }}
           >
-            <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-accent-soft">
+            <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--color-hero-soft)]">
               <img src={notice.icon} alt="" width={18} height={18} />
             </span>
             <span className="flex flex-col whitespace-nowrap">

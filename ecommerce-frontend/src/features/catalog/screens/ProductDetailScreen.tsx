@@ -1,8 +1,8 @@
 import {
   IconCircleCheck,
-  IconInfoCircle,
   IconPhoto,
   IconPlayerPlay,
+  IconShieldCheck,
   IconShoppingBagPlus,
   IconStar,
   IconStarFilled,
@@ -135,7 +135,7 @@ function ProductDetail({
   const rating = reviewSummary?.ratingAverage ?? product.ratingAverage
 
   return (
-    <PageContainer className="flex flex-col gap-8 pb-14 pt-6">
+    <PageContainer className="flex flex-col gap-8 pb-14 pt-5">
       <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-2 text-small text-text-3">
         <AppLink href={links.home} className="hover:text-text">
           Trang chủ
@@ -150,62 +150,69 @@ function ProductDetail({
         </span>
       </nav>
 
-      <div className="flex flex-col gap-8 lg:flex-row lg:gap-14">
+      {/* 7-col Gallery + 5-col Sticky Buy Box */}
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
         <Gallery product={product} placeholderFor={placeholderFor} />
 
-        <section className="flex min-w-0 flex-1 flex-col">
-          <div>
+        <section className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-5 lg:sticky lg:top-[76px] lg:col-span-5">
+          <div className="flex flex-wrap items-center gap-2">
             <Tag>{product.category.categoryName}</Tag>
-          </div>
-          <div className="flex flex-col gap-2.5 pt-2.5">
-            <h1 className="text-h1 text-text">{product.productName}</h1>
             {ratingCount > 0 && (
-              <p className="flex items-center gap-2 text-body">
-                <IconStar aria-hidden size={16} className="text-star" />
-                <span className="font-medium text-text">{formatRating(rating)}</span>
+              <a
+                href="#reviews"
+                className="flex items-center gap-1.5 text-small text-text-2 transition-colors hover:text-text"
+              >
+                <IconStarFilled aria-hidden size={14} className="text-star" />
+                <span className="font-semibold tabular-nums text-text">{formatRating(rating)}</span>
                 <span aria-hidden className="text-text-3">
                   ·
                 </span>
-                <a href="#reviews" className="text-text-2 hover:text-text">
-                  {ratingCount} đánh giá
-                </a>
-              </p>
+                <span className="tabular-nums">{ratingCount} đánh giá</span>
+              </a>
             )}
           </div>
-          <div className="flex flex-col gap-1 py-[26px]">
-            <p className="text-price-l text-text">{formatVnd(product.priceVnd)}</p>
-            <p className="text-small text-text-3">Giá đã bao gồm mọi chi phí. Miễn phí vận chuyển.</p>
+
+          <h1 className="mt-2.5 text-h1 text-text">{product.productName}</h1>
+
+          <div className="mt-4 rounded-xl bg-[#f7f7f9] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-price-l tabular-nums text-text">{formatVnd(product.priceVnd)}</p>
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+                Miễn phí VC
+              </span>
+            </div>
+            <p className="mt-0.5 text-caption text-text-3">Giá đã bao gồm mọi chi phí. Miễn phí vận chuyển.</p>
           </div>
 
-          <dl className="border-t border-line">
-            <div className="flex flex-wrap items-center gap-y-2 border-b border-line py-4">
-              <dt className="w-[120px] text-small text-text-3">Người bán</dt>
-              <dd className="flex items-center gap-2.5">
-                <AppLink href={links.seller(seller.sellerId)} className="text-body font-medium text-text hover:underline">
+          <dl className="mt-4 border-t border-line">
+            <div className="flex flex-wrap items-center gap-y-1.5 border-b border-line py-3.5">
+              <dt className="w-[104px] text-small text-text-3">Người bán</dt>
+              <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <AppLink href={links.seller(seller.sellerId)} className="truncate text-body font-semibold text-text hover:text-accent hover:underline">
                   {seller.sellerName}
                 </AppLink>
                 <Tag tone="green">Đã duyệt</Tag>
               </dd>
             </div>
-            <div className="flex flex-wrap items-center gap-y-2 border-b border-line py-4">
-              <dt className="w-[120px] text-small text-text-3">Số lượng</dt>
-              <dd className="flex items-center gap-3.5">
+            <div className="flex flex-wrap items-center gap-y-1.5 border-b border-line py-3.5">
+              <dt className="w-[104px] text-small text-text-3">Số lượng</dt>
+              <dd className="flex flex-wrap items-center gap-3">
                 <QtyStepper value={quantity} onChange={setQuantity} max={maxQty} />
                 {outOfStock ? (
                   <Tag>Hết hàng</Tag>
                 ) : (
-                  <span className="text-small text-text-3">Còn {product.availableQuantity} sản phẩm</span>
+                  <span className="text-small tabular-nums text-text-3">Còn {product.availableQuantity} sản phẩm</span>
                 )}
               </dd>
             </div>
           </dl>
 
-          <div className="flex flex-col gap-3 pb-[18px] pt-6 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <Button
               variant="secondary"
               size="l"
               className="flex-1"
-              icon={<IconShoppingBagPlus size={20} />}
+              icon={<IconShoppingBagPlus size={19} />}
               loading={adding}
               onClick={addToCart}
             >
@@ -222,25 +229,27 @@ function ProductDetail({
               Mua ngay
             </Button>
           </div>
+
           {cartMessage && (
-            <Alert tone={cartMessage.ok ? 'success' : 'danger'} className="mb-3 flex items-center gap-2">
+            <Alert tone={cartMessage.ok ? 'success' : 'danger'} className="mt-3 flex items-center gap-2">
               {cartMessage.ok && <IconCircleCheck aria-hidden size={18} className="shrink-0" />}
               <span className="flex-1">{cartMessage.text}</span>
               {cartMessage.ok && (
-                <AppLink href={links.cart} className="font-medium underline">
+                <AppLink href={links.cart} className="whitespace-nowrap font-medium underline">
                   Xem giỏ hàng
                 </AppLink>
               )}
             </Alert>
           )}
-          <p className="flex items-start gap-2.5 rounded-xl bg-soft px-4 py-3 text-small text-text-2">
-            <IconInfoCircle aria-hidden size={18} className="shrink-0" />
+
+          <p className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-3.5 py-3 text-small text-text-2">
+            <IconShieldCheck aria-hidden size={18} className="mt-0.5 shrink-0 text-accent" />
             Đơn được giao trong tối đa 7 ngày. Nếu người bán không xử lý kịp, đơn tự hủy và bạn được hoàn tiền.
           </p>
         </section>
       </div>
 
-      <section aria-label="Người bán" className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface px-6 py-5">
+      <section aria-label="Người bán" className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface px-5 py-4">
         <Avatar size="l" initials={shopInitials(seller.sellerName)} imageUrl={seller.logoUrl} tone={toneFor(seller.sellerId)} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="text-h3 text-text">{seller.sellerName}</p>
@@ -289,12 +298,12 @@ function ProductDetail({
       </div>
 
       {related.length > 0 && (
-        <section aria-labelledby="related" className="flex flex-col gap-5 pt-2">
+        <section aria-labelledby="related" className="flex flex-col gap-4 border-t border-line pt-6">
           <h2 id="related" className="text-h2 text-text">
             Có thể bạn cũng thích
           </h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
-            {related.slice(0, 4).map((item) => (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+            {related.slice(0, 5).map((item) => (
               <ProductCard key={item.productId} product={item} placeholder={placeholderFor?.(item.productId)} />
             ))}
           </div>
@@ -304,7 +313,7 @@ function ProductDetail({
   )
 }
 
-/** Main media + up to 5 thumbnails ("+N" for the rest). Videos play inline. */
+/** Main media (7-col) + compact horizontal thumbnails ("+N" for the rest). Videos play inline. */
 function Gallery({
   product,
   placeholderFor,
@@ -318,26 +327,26 @@ function Gallery({
   const [index, setIndex] = useState(0)
   const [showAll, setShowAll] = useState(false)
   const current = media[Math.min(index, media.length - 1)]
-  const visible = showAll || media.length <= 5 ? media : media.slice(0, 4)
+  const visible = showAll || media.length <= 6 ? media : media.slice(0, 5)
   const hidden = media.length - visible.length
 
   return (
-    <div className="flex w-full shrink-0 flex-col gap-3 lg:w-[560px]">
+    <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
       {current.mediaType === 'VIDEO' && current.url ? (
-        <video key={current.url} src={current.url} controls className="aspect-square w-full rounded-[20px] bg-soft object-contain" />
+        <video key={current.url} src={current.url} controls className="aspect-[4/3] w-full rounded-2xl bg-soft object-contain" />
       ) : (
         <ProductImage
           src={current.url || null}
           alt={product.productName}
-          className="aspect-square w-full rounded-[20px]"
+          className="aspect-[4/3] w-full rounded-2xl bg-soft"
           placeholder={
-            current.mediaType === 'VIDEO' ? <IconPlayerPlay size={120} /> : placeholderFor?.(product.productId, 179)
+            current.mediaType === 'VIDEO' ? <IconPlayerPlay size={96} /> : placeholderFor?.(product.productId, 140)
           }
-          iconSize={120}
+          iconSize={96}
         />
       )}
       {media.length > 1 && (
-        <div className="grid grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-6 gap-2">
           {visible.map((item, i) => (
             <button
               key={`${item.url}-${i}`}
@@ -345,13 +354,16 @@ function Gallery({
               aria-label={`${item.mediaType === 'VIDEO' ? 'Video' : 'Ảnh'} ${i + 1}`}
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
-              className={cn('overflow-hidden rounded-xl border-2', i === index ? 'border-text' : 'border-transparent')}
+              className={cn(
+                'overflow-hidden rounded-xl border-2 transition-colors',
+                i === index ? 'border-[#1d1d1f]' : 'border-transparent hover:border-line-strong',
+              )}
             >
               <ProductImage
                 src={item.mediaType === 'IMAGE' ? item.url || null : null}
-                className="aspect-square w-full rounded-[10px]"
-                placeholder={item.mediaType === 'VIDEO' ? <IconPlayerPlay size={33} /> : placeholderFor?.(product.productId, 33)}
-                iconSize={33}
+                className="aspect-[4/3] w-full rounded-[9px]"
+                placeholder={item.mediaType === 'VIDEO' ? <IconPlayerPlay size={26} /> : placeholderFor?.(product.productId, 26)}
+                iconSize={26}
               />
             </button>
           ))}
@@ -359,7 +371,7 @@ function Gallery({
             <button
               type="button"
               onClick={() => setShowAll(true)}
-              className="flex aspect-square items-center justify-center rounded-xl bg-soft text-body font-medium text-text-2 hover:text-text"
+              className="flex aspect-[4/3] items-center justify-center rounded-xl bg-soft text-small font-semibold tabular-nums text-text-2 transition-colors hover:bg-soft-2 hover:text-text"
             >
               +{hidden}
             </button>
@@ -404,7 +416,7 @@ function ReviewList({ reviews, loading }: { reviews: Review[]; loading?: boolean
             <Avatar initials={initials(review.reviewerDisplayName).slice(0, 1)} tone="gray" />
             <span className="text-body font-medium text-text">{review.reviewerDisplayName}</span>
             <Stars rating={review.rating} />
-            <time dateTime={review.createdAt} className="ml-auto text-caption text-text-3">
+            <time dateTime={review.createdAt} className="ml-auto text-caption tabular-nums text-text-3">
               {formatDate(review.createdAt)}
             </time>
           </div>
@@ -440,18 +452,18 @@ function ReviewList({ reviews, loading }: { reviews: Review[]; loading?: boolean
 function RatingSummary({ summary }: { summary: ReviewSummary }) {
   const total = Math.max(1, summary.ratingCount)
   return (
-    <aside aria-label="Tổng quan đánh giá" className="flex h-fit w-full shrink-0 flex-col gap-1.5 rounded-card border border-line bg-surface p-6 lg:w-[360px]">
+    <aside aria-label="Tổng quan đánh giá" className="flex h-fit w-full shrink-0 flex-col gap-1.5 rounded-card border border-line bg-surface p-6 lg:w-[340px]">
       <p className="flex items-baseline gap-1.5">
-        <span className="text-display text-text">{formatRating(summary.ratingAverage)}</span>
+        <span className="text-display tabular-nums text-text">{formatRating(summary.ratingAverage)}</span>
         <span className="text-body text-text-3">/ 5</span>
       </p>
-      <p className="text-small text-text-3">Từ {summary.ratingCount} đánh giá đã mua hàng</p>
+      <p className="text-small tabular-nums text-text-3">Từ {summary.ratingCount} đánh giá đã mua hàng</p>
       <ul className="flex flex-col gap-2 pt-2">
         {(['5', '4', '3', '2', '1'] as const).map((star) => (
-          <li key={star} className="flex items-center gap-2.5 text-caption">
+          <li key={star} className="flex items-center gap-2.5 text-caption tabular-nums">
             <span className="w-3 text-text">{star}</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-soft">
-              <span className="block h-full rounded-full bg-text" style={{ width: `${(summary.countByStar[star] / total) * 100}%` }} />
+              <span className="block h-full rounded-full bg-[#1d1d1f]" style={{ width: `${(summary.countByStar[star] / total) * 100}%` }} />
             </span>
             <span className="w-6 text-right text-text-3">{summary.countByStar[star]}</span>
           </li>

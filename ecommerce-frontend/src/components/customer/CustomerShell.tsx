@@ -37,7 +37,7 @@ export default function CustomerShell({
   )
 }
 
-/** Centered 1120px content column used by the section II screens. */
+/** Centered 1280px content column used by the section II screens. */
 export function PageContainer({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('mx-auto w-full max-w-[1120px] px-4 xl:px-0', className)}>{children}</div>
+  return <div className={cn('mx-auto w-full max-w-[1280px] px-4 sm:px-6', className)}>{children}</div>
 }

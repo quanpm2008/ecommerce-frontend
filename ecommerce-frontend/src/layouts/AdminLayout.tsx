@@ -71,10 +71,16 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-surface/95 px-6 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <Link to="/admin" className="text-h2 font-semibold tracking-tight text-accent">
-            sàn.
+          <Link to="/admin" className="flex shrink-0 items-center gap-2 text-[19px] font-bold leading-none tracking-tight text-text">
+            <span
+              aria-hidden
+              className="flex size-6 items-center justify-center rounded-[6px] bg-[#18181b] text-[13px] font-bold leading-none text-[var(--color-hero)]"
+            >
+              s
+            </span>
+            <span>sàn.</span>
           </Link>
           <Tag tone="info">Quản trị</Tag>
         </div>
@@ -92,7 +98,7 @@ export default function AdminLayout() {
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-52 rounded-card border border-line bg-surface p-1.5 shadow-lg">
+            <div className="absolute right-0 mt-2 w-52 rounded-card border border-line bg-surface p-1.5 drop-shadow-card">
               <div className="px-3 py-2 sm:hidden">
                 <p className="truncate text-small font-medium text-text">Admin: {fullName}</p>
                 {profile?.email && <p className="truncate text-caption text-text-3">{profile.email}</p>}
@@ -133,7 +139,7 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 bg-bg p-6 lg:p-8">
+        <main className="min-w-0 flex-1 bg-[#f7f7f9] p-6 lg:p-8">
           <div className="mx-auto flex max-w-[1160px] flex-col gap-6">
             <nav className="flex gap-2 overflow-x-auto pb-1 md:hidden" aria-label="Điều hướng nhanh">
               {ADMIN_NAV.map((item) => (

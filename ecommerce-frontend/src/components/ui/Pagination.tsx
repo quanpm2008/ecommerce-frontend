@@ -19,10 +19,10 @@ export default function Pagination({
   if (totalPages <= 1) return null
 
   const arrowClass =
-    'flex size-9 items-center justify-center rounded-full border border-line bg-surface text-text transition-colors hover:border-line-strong disabled:cursor-not-allowed disabled:text-placeholder disabled:hover:border-line'
+    'flex size-8 items-center justify-center rounded-lg border border-line bg-surface text-text transition-colors hover:border-line-strong hover:bg-soft disabled:cursor-not-allowed disabled:text-placeholder disabled:hover:border-line disabled:hover:bg-surface'
 
   return (
-    <nav aria-label="Phân trang" className={cn('flex items-center justify-center gap-1.5', className)}>
+    <nav aria-label="Phân trang" className={cn('flex items-center justify-center gap-1', className)}>
       <button
         type="button"
         aria-label="Trang trước"
@@ -34,7 +34,7 @@ export default function Pagination({
       </button>
       {pageItems(page, totalPages).map((item, index) =>
         item === 'gap' ? (
-          <span key={`gap-${index}`} aria-hidden className="flex size-9 items-center justify-center text-small font-medium text-text-2">
+          <span key={`gap-${index}`} aria-hidden className="flex size-8 items-center justify-center text-small font-medium text-text-2">
             …
           </span>
         ) : (
@@ -44,8 +44,8 @@ export default function Pagination({
             aria-current={item === page ? 'page' : undefined}
             onClick={() => onPageChange(item)}
             className={cn(
-              'flex size-9 items-center justify-center rounded-full text-small font-medium transition-colors',
-              item === page ? 'bg-text text-white' : 'text-text-2 hover:bg-soft hover:text-text',
+              'flex size-8 items-center justify-center rounded-lg text-small font-medium tabular-nums transition-colors',
+              item === page ? 'bg-[#1d1d1f] text-white' : 'text-text-2 hover:bg-soft hover:text-text',
             )}
           >
             {item}

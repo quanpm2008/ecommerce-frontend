@@ -1,8 +1,20 @@
-import { IconArrowRight, IconCalendar, IconRefresh, IconUserCheck } from '@tabler/icons-react'
+import {
+  IconArrowBackUp,
+  IconArrowRight,
+  IconCalendar,
+  IconCash,
+  IconCoin,
+  IconHourglass,
+  IconPercentage,
+  IconRefresh,
+  IconUserCheck,
+  IconWallet,
+} from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { buttonClasses } from '../../components/ui/button-styles'
+import { BannerPattern } from '../../components/ui/GeometricArt'
 import Tag from '../../components/ui/Tag'
 import * as financeApi from '../../services/api/finance'
 import * as identityApi from '../../services/api/identity'
@@ -139,7 +151,7 @@ export default function AdminDashboardPage() {
     {
       label: 'Đã xác nhận',
       count: confirmedOrders.data?.meta?.totalItems ?? 0,
-      barClass: 'bg-accent',
+      barClass: 'bg-success',
       to: '/admin/orders?tab=orders&status=CONFIRMED',
     },
     {
@@ -195,96 +207,125 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-h1 text-text">Tổng quan</h1>
-            <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-              Giả lập — không phát sinh tiền thật
-            </Tag>
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-6 py-5">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-h1 text-text">Tổng quan</h1>
+              <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
+                Giả lập — không phát sinh tiền thật
+              </Tag>
+            </div>
+            <p className="text-body text-text-2">Theo dõi dòng tiền toàn sàn, tiến độ đơn hàng và các mục cần xử lý.</p>
           </div>
-          <p className="text-body text-text-2">Theo dõi dòng tiền toàn sàn, tiến độ đơn hàng và các mục cần xử lý.</p>
-        </div>
 
-        {/* Date range filter */}
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface px-3.5 py-2">
-          <IconCalendar size={16} className="text-text-3" aria-hidden />
-          <label className="flex items-center gap-1.5 text-caption text-text-2">
-            <span>Từ</span>
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => setFrom(e.target.value)}
-              className="rounded-lg border border-line bg-bg px-2.5 py-1 text-small text-text outline-none focus:border-accent"
-            />
-          </label>
-          <span className="text-text-3">–</span>
-          <label className="flex items-center gap-1.5 text-caption text-text-2">
-            <span>Đến</span>
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
-              className="rounded-lg border border-line bg-bg px-2.5 py-1 text-small text-text outline-none focus:border-accent"
-            />
-          </label>
+          {/* Date range filter */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-hero-border)] bg-surface/95 px-3.5 py-2">
+            <IconCalendar size={16} className="text-accent" aria-hidden />
+            <label className="flex items-center gap-1.5 text-caption text-text-2">
+              <span>Từ</span>
+              <input
+                type="date"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => setFrom(e.target.value)}
+                className="rounded-lg border border-line bg-bg px-2.5 py-1 text-small text-text outline-none focus:border-accent"
+              />
+            </label>
+            <span className="text-text-3">–</span>
+            <label className="flex items-center gap-1.5 text-caption text-text-2">
+              <span>Đến</span>
+              <input
+                type="date"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => setTo(e.target.value)}
+                className="rounded-lg border border-line bg-bg px-2.5 py-1 text-small text-text outline-none focus:border-accent"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
       {/* 6 KPI cards (3x2 grid) */}
       <section aria-label="Chỉ số tài chính" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-small text-text-2">Tổng thu</p>
-          <p className="mt-2 text-number text-text">
-            {paymentSummary.isLoading ? '—' : formatVnd(collectedVnd)}
-          </p>
-          <p className="mt-1 text-caption text-text-3">Trong khoảng {from} → {to}</p>
+        <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-text-2">Tổng thu</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-info-soft text-info">
+              <IconCoin aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-text">{paymentSummary.isLoading ? '—' : formatVnd(collectedVnd)}</p>
+          <p className="text-caption text-text-3">Trong khoảng {from} → {to}</p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-small text-text-2">Đã hoàn</p>
-          <p className="mt-2 text-number text-text">
-            {paymentSummary.isLoading ? '—' : formatVnd(refundedVnd)}
-          </p>
-          <p className="mt-1 text-caption text-text-3">Hoàn tiền thành công trong kỳ</p>
+        <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-text-2">Đã hoàn</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-soft text-text-2">
+              <IconArrowBackUp aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-text">{paymentSummary.isLoading ? '—' : formatVnd(refundedVnd)}</p>
+          <p className="text-caption text-text-3">Hoàn tiền thành công trong kỳ</p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-small text-text-2">Đang chờ hoàn / quyết toán</p>
-          <p className="mt-2 text-number text-text">
+        <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-text-2">Đang chờ hoàn / quyết toán</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-warn-soft text-warn">
+              <IconHourglass aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-text">
             {paymentSummary.isLoading || financeSummary.isLoading ? '—' : formatVnd(pendingRefundAndSettlementVnd)}
           </p>
-          <p className="mt-1 text-caption text-text-3">
+          <p className="text-caption text-text-3">
             Chờ hoàn {formatVnd(paymentSummary.data?.pendingRefundVnd ?? 0)} · Chờ quyết toán{' '}
             {formatVnd((financeSummary.data?.sellerPendingVnd ?? 0) + (financeSummary.data?.platformPendingVnd ?? 0))}
           </p>
         </div>
 
-        <div className="rounded-card border border-accent/15 bg-accent-soft p-5">
-          <p className="text-small font-medium text-accent-dark">Hoa hồng đã chốt</p>
-          <p className="mt-2 text-number text-accent">
+        <div className="flex flex-col gap-2.5 rounded-card border border-accent/20 bg-accent-soft p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small font-medium text-accent-dark">Hoa hồng đã chốt</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-white">
+              <IconPercentage aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-accent">
             {financeSummary.isLoading ? '—' : formatVnd(commissionSettledVnd)}
           </p>
-          <p className="mt-1 text-caption text-accent-dark/80">Doanh thu hoa hồng đã quyết toán</p>
+          <p className="text-caption text-accent-dark/80">Doanh thu hoa hồng đã quyết toán</p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-small text-text-2">Seller đã rút</p>
-          <p className="mt-2 text-number text-text">
+        <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-text-2">Seller đã rút</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-soft text-text-2">
+              <IconCash aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-text">
             {financeSummary.isLoading ? '—' : formatVnd(totalWithdrawnVnd)}
           </p>
-          <p className="mt-1 text-caption text-text-3">Tổng số tiền seller đã rút ra</p>
+          <p className="text-caption text-text-3">Tổng số tiền seller đã rút ra</p>
         </div>
 
-        <div className="rounded-card border border-line bg-surface p-5">
-          <p className="text-small text-text-2">Số dư khả dụng của seller</p>
-          <p className="mt-2 text-number text-text">
+        <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-text-2">Số dư khả dụng của seller</p>
+            <span className="flex size-8 items-center justify-center rounded-lg bg-[var(--color-hero-soft)] text-success">
+              <IconWallet aria-hidden size={17} />
+            </span>
+          </div>
+          <p className="text-number text-text">
             {financeSummary.isLoading ? '—' : formatVnd(sellerAvailableVnd)}
           </p>
-          <p className="mt-1 text-caption text-text-3">
+          <p className="text-caption text-text-3">
             {(financeSummary.data?.frozenAvailableVnd ?? 0) > 0
               ? `Gồm ${formatVnd(financeSummary.data?.frozenAvailableVnd ?? 0)} đang đóng băng`
               : 'Có thể rút bởi người bán'}
