@@ -29,14 +29,14 @@ export function SellerTile({ seller }: { seller: SellerSummary }) {
   return (
     <AppLink
       href={links.seller(seller.sellerId)}
-      className="group flex items-center gap-3.5 rounded-card border border-line bg-surface px-[18px] py-4 transition-colors hover:border-line-strong"
+      className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c8d2] hover:shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
     >
       <SellerAvatar seller={seller} size="m" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="truncate text-body font-medium text-text">{seller.sellerName}</p>
-        <p className="line-clamp-2 text-caption text-text-3">{sellerSubtitle(seller)}</p>
+        <p className="truncate text-small font-semibold text-text transition-colors duration-200 group-hover:text-accent">{seller.sellerName}</p>
+        <p className="line-clamp-1 text-caption text-text-3">{sellerSubtitle(seller)}</p>
       </div>
-      <IconArrowRight aria-hidden size={18} className="shrink-0 text-text-3 transition-transform group-hover:translate-x-0.5" />
+      <IconArrowRight aria-hidden size={16} className="shrink-0 text-text-3 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-accent" />
     </AppLink>
   )
 }
@@ -65,14 +65,14 @@ export function SellerRow({ seller }: { seller: SellerSummary }) {
     <li className="flex items-center gap-4 border-b border-line py-[18px] last:border-b-0">
       <SellerAvatar seller={seller} size="l" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <AppLink href={links.seller(seller.sellerId)} className="truncate text-h3 text-text hover:underline">
+        <AppLink href={links.seller(seller.sellerId)} className="truncate text-h3 text-text transition-colors hover:text-accent hover:underline">
           {seller.sellerName}
         </AppLink>
         {seller.description && <p className="line-clamp-2 text-small text-text-2">{seller.description}</p>}
       </div>
       {seller.productCount != null && (
-        <p className="hidden shrink-0 items-center gap-1.5 text-small text-text-2 sm:flex">
-          <IconBox aria-hidden size={16} />
+        <p className="hidden shrink-0 items-center gap-1.5 text-small tabular-nums text-text-2 sm:flex">
+          <IconBox aria-hidden size={16} className="text-accent" />
           {seller.productCount} sản phẩm
         </p>
       )}
