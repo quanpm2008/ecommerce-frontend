@@ -8,6 +8,7 @@ import {
   IconInfoCircle,
   IconMapPin,
   IconRefresh,
+  IconShieldCheck,
 } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
@@ -15,6 +16,7 @@ import Alert from '../../../components/ui/Alert'
 import AppLink from '../../../components/ui/AppLink'
 import Button from '../../../components/ui/Button'
 import { buttonClasses } from '../../../components/ui/button-styles'
+import { BannerPattern } from '../../../components/ui/GeometricArt'
 import Modal from '../../../components/ui/Modal'
 import Tag from '../../../components/ui/Tag'
 import type { Address, CheckoutIssue, CheckoutPreview } from '../../../types'
@@ -137,18 +139,33 @@ function Checkout({
   }
 
   return (
-    <PageContainer className="flex flex-col gap-6 pb-14 pt-8">
-      {buyNow ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-h1 text-text">Thanh toán</h1>
-          <Tag tone="info">Mua ngay — không qua giỏ hàng</Tag>
-        </div>
-      ) : (
-        <>
-          <h1 className="sr-only">Xác nhận đơn hàng</h1>
-          <Steps />
-        </>
-      )}
+    <div className="flex flex-col">
+      <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-5">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+        <PageContainer className="relative flex flex-wrap items-center justify-between gap-3">
+          <div>
+            {buyNow ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-h1 text-text">Thanh toán</h1>
+                <Tag tone="hero">Mua ngay — không qua giỏ hàng</Tag>
+              </div>
+            ) : (
+              <>
+                <h1 className="sr-only">Xác nhận đơn hàng</h1>
+                <Steps />
+              </>
+            )}
+          </div>
+          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 lg:flex">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-text">
+              <IconShieldCheck aria-hidden size={13} />
+            </span>
+            <span>Bảo vệ đơn hàng 7 ngày · Tự hoàn tiền nếu trễ hạn</span>
+          </div>
+        </PageContainer>
+      </div>
+
+      <PageContainer className="flex flex-col gap-6 pb-14 pt-6">
 
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -175,7 +192,7 @@ function Checkout({
 
           <section aria-labelledby="ship-to" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 sm:p-6">
             <div className="flex items-center gap-2.5">
-              <IconMapPin aria-hidden size={20} className="text-text" />
+              <IconMapPin aria-hidden size={20} className="text-accent" />
               <h2 id="ship-to" className="text-h3 text-text">
                 Giao đến
               </h2>
@@ -186,8 +203,8 @@ function Checkout({
               )}
             </div>
             {address ? (
-              <div className="flex items-start gap-3.5 rounded-xl border-[1.5px] border-text p-4">
-                <IconHome aria-hidden size={20} className="shrink-0 text-text" />
+              <div className="flex items-start gap-3.5 rounded-xl border border-accent/45 bg-accent-soft/35 p-4">
+                <IconHome aria-hidden size={20} className="shrink-0 text-accent" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="text-body">
                     <span className="font-medium text-text">{address.recipientName}</span>
@@ -230,7 +247,7 @@ function Checkout({
           {preview.orders.map((order, i) => (
             <section key={order.seller.sellerId} aria-label={order.seller.sellerName} className="flex flex-col gap-1 rounded-card border border-line bg-surface px-5 py-5 sm:px-6">
               <div className="flex items-center gap-2.5 pb-2">
-                <IconBuildingStore aria-hidden size={18} className="text-text" />
+                <IconBuildingStore aria-hidden size={18} className="text-accent" />
                 <h2 className="text-h3 text-text">{order.seller.sellerName}</h2>
                 <span className="text-small text-text-3">· {buyNow ? '1 đơn' : `Đơn ${i + 1}/${preview.orders.length}`}</span>
                 <span className="ml-auto text-price text-text">{formatVnd(order.orderTotalVnd)}</span>
@@ -272,7 +289,16 @@ function Checkout({
           ) : (
             preview.orders.map((order) => <Row key={order.seller.sellerId} label={order.seller.sellerName} value={formatVnd(order.orderTotalVnd)} />)
           )}
-          <Row label="Phí vận chuyển" value={formatVnd(preview.shippingFeeVnd)} />
+          {preview.shippingFeeVnd === 0 ? (
+            <p className="flex items-center justify-between gap-3 text-body text-text-2">
+              <span>Phí vận chuyển</span>
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+                Miễn phí
+              </span>
+            </p>
+          ) : (
+            <Row label="Phí vận chuyển" value={formatVnd(preview.shippingFeeVnd)} />
+          )}
           <hr className="border-dashed border-line" />
           <p className="flex items-baseline justify-between pt-1.5">
             <span className="text-body font-medium text-text">Tổng thanh toán</span>
@@ -328,7 +354,8 @@ function Checkout({
           </div>
         </div>
       </Modal>
-    </PageContainer>
+      </PageContainer>
+    </div>
   )
 }
 

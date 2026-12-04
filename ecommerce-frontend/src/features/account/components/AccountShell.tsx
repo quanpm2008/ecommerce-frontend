@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import AppLink from '../../../components/ui/AppLink'
 import Avatar from '../../../components/ui/Avatar'
+import { BannerPattern } from '../../../components/ui/GeometricArt'
 import SidebarItem from '../../../components/ui/SidebarItem'
 import { initials } from '../../../utils/format'
 
@@ -31,19 +32,28 @@ export default function AccountShell({
   const returnTo = (useLocation().state as { returnTo?: { href: string; label: string } } | null)?.returnTo
 
   return (
-    <PageContainer className="flex flex-col gap-6 pb-14 pt-8 lg:flex-row lg:items-start lg:gap-8">
-      <aside className="flex shrink-0 flex-col gap-1 lg:w-[232px]">
-        <div className="flex items-center gap-3 pb-4">
-          <Avatar size="m" initials={initials(fullName)} />
-          <div className="flex min-w-0 flex-col">
-            <p className="truncate text-body font-medium text-text">{fullName}</p>
-            <AppLink href={links.account} className="flex items-center gap-1 text-caption text-text-3 hover:text-text">
-              <IconEdit aria-hidden size={14} />
-              Sửa hồ sơ
-            </AppLink>
+    <div className="flex flex-col">
+      <div className="relative overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] py-4">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
+        <PageContainer className="relative flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-h1 text-text">{title}</h1>
+          {action}
+        </PageContainer>
+      </div>
+
+      <PageContainer className="flex flex-col gap-6 pb-14 pt-6 lg:flex-row lg:items-start lg:gap-8">
+        <aside className="flex shrink-0 flex-col gap-1 rounded-card border border-line bg-surface p-3 lg:w-[236px]">
+          <div className="flex items-center gap-3 border-b border-line px-1 pb-3.5 mb-1">
+            <Avatar size="m" initials={initials(fullName)} />
+            <div className="flex min-w-0 flex-col">
+              <p className="truncate text-body font-semibold text-text">{fullName}</p>
+              <AppLink href={links.account} className="flex items-center gap-1 text-caption font-medium text-accent hover:text-accent-dark">
+                <IconEdit aria-hidden size={13} />
+                Sửa hồ sơ
+              </AppLink>
+            </div>
           </div>
-        </div>
-        <nav aria-label="Tài khoản" className="-mx-4 flex gap-1 overflow-x-auto px-4 whitespace-nowrap lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 [&>a]:shrink-0">
+          <nav aria-label="Tài khoản" className="flex gap-1 overflow-x-auto whitespace-nowrap lg:flex-col lg:overflow-visible [&>a]:shrink-0">
           <SidebarItem to={links.account} end icon={<IconUser size={20} />}>
             Hồ sơ
           </SidebarItem>
@@ -74,13 +84,10 @@ export default function AccountShell({
             {returnTo.label} sau khi cập nhật
           </AppLink>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-h1 text-text">{title}</h1>
-          {action}
-        </div>
         {children}
       </section>
-    </PageContainer>
+      </PageContainer>
+    </div>
   )
 }
 

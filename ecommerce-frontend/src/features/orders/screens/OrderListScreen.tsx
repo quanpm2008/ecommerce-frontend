@@ -111,7 +111,7 @@ export default function OrderListScreen({
               onClick={() => onTabChange(tab.key)}
               className={cn(
                 'shrink-0 border-b-2 pb-3 text-body transition-colors',
-                active ? 'border-text font-medium text-text' : 'border-transparent text-text-2 hover:text-text',
+                active ? 'border-accent font-semibold text-accent-dark' : 'border-transparent text-text-2 hover:text-text',
               )}
             >
               {tab.label}
