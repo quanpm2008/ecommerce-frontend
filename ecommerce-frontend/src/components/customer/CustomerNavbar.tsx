@@ -27,8 +27,7 @@ export type CustomerNavbarProps = {
 }
 
 /**
- * Figma: Navbar/Customer (4:300) and Navbar/Guest (4:338).
- * Guest: login/register buttons. Customer: bell, bag and avatar menu.
+ * Fresh Minimal sticky 56px white navbar (brand mark, pill search, links, guest/customer actions).
  */
 export default function CustomerNavbar({
   user,
@@ -44,71 +43,83 @@ export default function CustomerNavbar({
   const query = searchQuery ?? params.get('q') ?? ''
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
-      <div className="mx-auto flex h-[68px] w-full max-w-[1120px] items-center gap-4 px-4 md:gap-7 xl:px-0">
-        <AppLink href={links.home} className="shrink-0 text-h2 text-accent-dark">
-          sàn<span className="text-accent">.</span>
-        </AppLink>
-
-        <nav aria-label="Khám phá" className="hidden shrink-0 items-center gap-[22px] text-body text-text-2 md:flex">
-          <AppLink href={links.categories} className="transition-colors hover:text-text">
-            Danh mục
-          </AppLink>
-          <AppLink href={links.sellers} className="transition-colors hover:text-text">
-            Người bán
-          </AppLink>
-        </nav>
-
-        <form
-          role="search"
-          className="min-w-0 flex-1"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
-            if (onSearch) onSearch(q)
-            else navigate(links.search({ q }))
-          }}
-        >
-          <label className="flex h-[42px] items-center gap-2.5 rounded-full bg-soft px-[18px] focus-within:ring-2 focus-within:ring-accent-soft">
-            <IconSearch aria-hidden size={18} className="shrink-0 text-text-3" />
-            <input
-              key={query}
-              name="q"
-              type="search"
-              defaultValue={query}
-              maxLength={100}
-              aria-label="Tìm sản phẩm hoặc người bán"
-              placeholder="Tìm sản phẩm hoặc người bán…"
-              className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-3"
-            />
-          </label>
-        </form>
-
-        <div className={cn('flex shrink-0 items-center', user ? 'gap-5' : 'gap-3.5')}>
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-[56px] w-full max-w-[1280px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
           <AppLink
-            href={links.sellerChannel}
-            className="hidden text-small text-text-3 transition-colors hover:text-text lg:inline"
+            href={links.home}
+            aria-label="sàn. — Trang chủ"
+            className="flex shrink-0 items-center gap-2 text-[19px] font-bold leading-none tracking-tight text-text"
           >
-            Bán hàng cùng sàn
+            <span
+              aria-hidden
+              className="flex size-6 items-center justify-center rounded-[6px] bg-[#18181b] text-[13px] font-bold leading-none text-[var(--color-hero)]"
+            >
+              s
+            </span>
+            <span>sàn.</span>
           </AppLink>
-          {user ? (
-            <>
-              <BadgeLink href={links.notifications} label="Thông báo" count={unreadCount} icon={<IconBell size={22} />} />
-              <BadgeLink href={links.cart} label="Giỏ hàng" count={cartCount} icon={<IconShoppingBag size={22} />} />
-              <AccountMenu user={user} onLogout={onLogout} />
-            </>
-          ) : (
-            <>
-              <BadgeLink href={links.login} label="Giỏ hàng" count={0} icon={<IconShoppingBag size={22} />} />
-              <AppLink href={links.login} className={buttonClasses({ variant: 'secondary', size: 's' })}>
-                Đăng nhập
+
+          <form
+            role="search"
+            className="min-w-0 flex-1"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
+              if (onSearch) onSearch(q)
+              else navigate(links.search({ q }))
+            }}
+          >
+            <label className="flex h-[36px] items-center gap-2 rounded-full bg-soft px-3.5 transition-colors duration-200 focus-within:bg-surface focus-within:ring-1 focus-within:ring-text/20">
+              <IconSearch aria-hidden size={16} className="shrink-0 text-text-3" />
+              <input
+                key={query}
+                name="q"
+                type="search"
+                defaultValue={query}
+                maxLength={100}
+                aria-label="Tìm sản phẩm hoặc người bán"
+                placeholder="Tìm sản phẩm hoặc người bán…"
+                className="min-w-0 flex-1 bg-transparent text-small text-text outline-none placeholder:text-text-3"
+              />
+            </label>
+          </form>
+
+          <div className={cn('flex shrink-0 items-center', user ? 'gap-4' : 'gap-2.5 sm:gap-3.5')}>
+            <nav aria-label="Khám phá" className="hidden shrink-0 items-center gap-4 text-small font-medium text-text-2 md:flex">
+              <AppLink href={links.categories} className="whitespace-nowrap transition-colors hover:text-text">
+                Danh mục
               </AppLink>
-              <AppLink href={links.register} className={cn(buttonClasses({ size: 's' }), 'max-sm:hidden')}>
-                Đăng ký
+              <AppLink href={links.sellers} className="whitespace-nowrap transition-colors hover:text-text">
+                Người bán
               </AppLink>
-            </>
-          )}
-        </div>
+              <AppLink
+                href={links.sellerChannel}
+                className="hidden whitespace-nowrap text-text-3 transition-colors hover:text-text lg:inline"
+              >
+                Bán hàng cùng sàn
+              </AppLink>
+            </nav>
+
+            <span aria-hidden className="hidden h-4 w-px bg-line md:block" />
+
+            {user ? (
+              <>
+                <BadgeLink href={links.notifications} label="Thông báo" count={unreadCount} icon={<IconBell size={20} />} />
+                <BadgeLink href={links.cart} label="Giỏ hàng" count={cartCount} icon={<IconShoppingBag size={20} />} />
+                <AccountMenu user={user} onLogout={onLogout} />
+              </>
+            ) : (
+              <>
+                <BadgeLink href={links.login} label="Giỏ hàng" count={0} icon={<IconShoppingBag size={20} />} />
+                <AppLink href={links.login} className={buttonClasses({ variant: 'secondary', size: 's' })}>
+                  Đăng nhập
+                </AppLink>
+                <AppLink href={links.register} className={cn(buttonClasses({ size: 's' }), 'max-sm:hidden')}>
+                  Đăng ký
+                </AppLink>
+              </>
+            )}
+          </div>
       </div>
     </header>
   )
@@ -119,11 +130,11 @@ function BadgeLink({ href, label, count, icon }: { href: string; label: string; 
     <AppLink
       href={href}
       aria-label={count > 0 ? `${label} (${count})` : label}
-      className="relative flex size-[22px] items-center justify-center text-text"
+      className="relative flex size-8 items-center justify-center rounded-lg text-text transition-colors hover:bg-soft"
     >
       {icon}
       {count > 0 && (
-        <span className="absolute -top-[7px] left-3 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-[5px] text-caption font-medium text-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent px-1 text-[10.5px] font-semibold tabular-nums leading-none text-white">
           {count > 99 ? '99+' : count}
         </span>
       )}
@@ -152,7 +163,7 @@ function AccountMenu({ user, onLogout }: { user: NavbarUser; onLogout?: () => vo
     }
   }, [open])
 
-  const itemClass = 'flex h-10 w-full items-center gap-2.5 rounded-field px-3 text-body text-text-2 hover:bg-soft hover:text-text'
+  const itemClass = 'flex h-9 w-full items-center gap-2.5 rounded-field px-3 text-small text-text-2 hover:bg-soft hover:text-text'
 
   return (
     <div ref={ref} className="relative">
@@ -169,14 +180,14 @@ function AccountMenu({ user, onLogout }: { user: NavbarUser; onLogout?: () => vo
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+10px)] w-56 rounded-card border border-line bg-surface p-1.5 drop-shadow-card"
+          className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-card border border-line bg-surface p-1.5 drop-shadow-card"
         >
-          <p className="truncate px-3 pb-1.5 pt-1 text-small font-medium text-text">{user.fullName}</p>
+          <p className="truncate px-3 pb-1.5 pt-1 text-small font-semibold text-text">{user.fullName}</p>
           <AppLink role="menuitem" href={links.account} className={itemClass} onClick={() => setOpen(false)}>
-            <IconUser size={18} /> Hồ sơ
+            <IconUser size={16} /> Hồ sơ
           </AppLink>
           <AppLink role="menuitem" href={links.orders} className={itemClass} onClick={() => setOpen(false)}>
-            <IconFileText size={18} /> Đơn mua
+            <IconFileText size={16} /> Đơn mua
           </AppLink>
           {onLogout && (
             <button
@@ -188,7 +199,7 @@ function AccountMenu({ user, onLogout }: { user: NavbarUser; onLogout?: () => vo
                 onLogout()
               }}
             >
-              <IconLogout size={18} /> Đăng xuất
+              <IconLogout size={16} /> Đăng xuất
             </button>
           )}
         </div>
