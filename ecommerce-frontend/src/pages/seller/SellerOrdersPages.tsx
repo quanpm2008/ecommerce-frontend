@@ -189,7 +189,7 @@ export function SellerOrdersPage() {
                 const canDeliver = order.allowedActions.includes('MARK_DELIVERED')
 
                 return (
-                  <tr key={order.orderId} className="hover:bg-bg/60">
+                  <tr key={order.orderId} className="hover:bg-soft/60">
                     <td className="px-5 py-4">
                       <Link
                         to={`/seller/orders/${order.orderId}`}

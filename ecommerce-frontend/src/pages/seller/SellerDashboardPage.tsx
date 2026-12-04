@@ -2,15 +2,19 @@ import {
   IconArrowRight,
   IconBan,
   IconBox,
+  IconChartBar,
   IconChevronRight,
   IconHourglass,
   IconPackage,
   IconReceipt,
   IconRefresh,
+  IconWallet,
+  IconX,
 } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { BannerPattern } from '../../components/ui/GeometricArt'
 import Tag from '../../components/ui/Tag'
 import * as catalogApi from '../../services/api/catalog'
 import * as financeApi from '../../services/api/finance'
@@ -118,9 +122,12 @@ export default function SellerDashboardPage() {
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1 text-text">Chào {shopName}</h1>
-        <p className="text-body text-text-2">Đây là những việc cần bạn xử lý hôm nay.</p>
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-6 py-5">
+        <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[340px]" />
+        <div className="relative flex flex-col gap-1">
+          <h1 className="text-h1 text-text">Chào {shopName}</h1>
+          <p className="text-body text-text-2">Đây là những việc cần bạn xử lý hôm nay.</p>
+        </div>
       </div>
 
       {/* Việc cần làm */}
@@ -170,29 +177,49 @@ export default function SellerDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-card border border-line bg-surface p-5">
-            <p className="text-number text-text">{allOrdersCount.data?.meta?.totalItems ?? 0}</p>
-            <p className="mt-1 text-small text-text-2">Đơn đã thanh toán</p>
+          <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-info-soft text-info">
+              <IconReceipt aria-hidden size={18} />
+            </span>
+            <div>
+              <p className="text-number text-text">{allOrdersCount.data?.meta?.totalItems ?? 0}</p>
+              <p className="mt-0.5 text-small text-text-2">Đơn đã thanh toán</p>
+            </div>
           </div>
-          <div className="rounded-card border border-line bg-surface p-5">
-            <p className="text-number text-text">
-              {formatVnd(
-                (settlements.data?.summary?.settledSellerAmountVnd ?? 0) +
-                  (settlements.data?.summary?.settledCommissionVnd ?? 0),
-              )}
-            </p>
-            <p className="mt-1 text-small text-text-2">Giá trị đơn đã xác nhận</p>
+          <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <IconChartBar aria-hidden size={18} />
+            </span>
+            <div>
+              <p className="text-number text-text">
+                {formatVnd(
+                  (settlements.data?.summary?.settledSellerAmountVnd ?? 0) +
+                    (settlements.data?.summary?.settledCommissionVnd ?? 0),
+                )}
+              </p>
+              <p className="mt-0.5 text-small text-text-2">Giá trị đơn đã xác nhận</p>
+            </div>
           </div>
-          <div className="rounded-card border border-line bg-surface p-5">
-            <p className="text-number text-text">{cancelledOrders.data?.meta?.totalItems ?? 0}</p>
-            <p className="mt-1 text-small text-text-2">Đơn bị hủy</p>
+          <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-danger-soft text-danger">
+              <IconX aria-hidden size={18} />
+            </span>
+            <div>
+              <p className="text-number text-text">{cancelledOrders.data?.meta?.totalItems ?? 0}</p>
+              <p className="mt-0.5 text-small text-text-2">Đơn bị hủy</p>
+            </div>
           </div>
           <Link
             to="/seller/wallet"
-            className="rounded-card bg-accent-soft p-5 transition-opacity hover:opacity-95"
+            className="flex flex-col gap-3 rounded-card border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] p-5 transition-colors hover:border-accent/40"
           >
-            <p className="text-number text-accent">{formatVnd(wallet.data?.availableBalanceVnd ?? 0)}</p>
-            <p className="mt-1 text-small text-accent-dark">Số dư khả dụng (rút được)</p>
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--color-hero)] text-text">
+              <IconWallet aria-hidden size={18} />
+            </span>
+            <div>
+              <p className="text-number text-success">{formatVnd(wallet.data?.availableBalanceVnd ?? 0)}</p>
+              <p className="mt-0.5 text-small font-medium text-success">Số dư khả dụng (rút được)</p>
+            </div>
           </Link>
         </div>
       </section>

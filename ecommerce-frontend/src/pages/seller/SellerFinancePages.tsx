@@ -172,9 +172,9 @@ export function SellerRevenuePage() {
           <p className="text-number text-warn">{formatVnd(summary?.pendingSellerAmountVnd ?? wallet.data?.pendingBalanceVnd ?? 0)}</p>
           <p className="mt-1 text-small text-warn">Đang chờ quyết toán (chưa rút được)</p>
         </div>
-        <Link to="/seller/wallet" className="rounded-card bg-accent-soft p-5 transition-opacity hover:opacity-95">
-          <p className="text-number text-accent">{formatVnd(wallet.data?.availableBalanceVnd ?? 0)}</p>
-          <p className="mt-1 text-small text-accent-dark">Số dư khả dụng (rút tại Ví &amp; rút tiền)</p>
+        <Link to="/seller/wallet" className="rounded-card border border-success/20 bg-success-soft p-5 transition-opacity hover:opacity-95">
+          <p className="text-number text-success">{formatVnd(wallet.data?.availableBalanceVnd ?? 0)}</p>
+          <p className="mt-1 text-small text-success">Số dư khả dụng (rút tại Ví &amp; rút tiền)</p>
         </Link>
       </div>
 
@@ -227,7 +227,7 @@ export function SellerRevenuePage() {
                     const tag = settlementTag(row.status)
                     const refunded = row.status === 'REFUNDED' || row.status === 'PENDING_REFUND'
                     return (
-                      <tr key={row.settlementId} className="hover:bg-bg/60">
+                      <tr key={row.settlementId} className="hover:bg-soft/60">
                         <td className="px-5 py-4">
                           <Link
                             to={`/seller/orders/${row.orderId}`}
@@ -319,13 +319,14 @@ export function SellerWalletPage() {
             <section className="flex flex-col justify-between gap-6 rounded-card bg-text p-6 text-white lg:col-span-2">
               <div className="flex flex-col gap-1.5">
                 <p className="text-small text-white/70">Số dư khả dụng — được rút</p>
-                <p className="text-display text-white">{formatVnd(wallet.data.availableBalanceVnd)}</p>
+                <p className="text-display tabular-nums text-white">{formatVnd(wallet.data.availableBalanceVnd)}</p>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-small text-white/65">
                   Tối thiểu {formatVnd(wallet.data.minWithdrawalVnd)} / lần · hoàn tất ngay
                 </p>
                 <Button
+                  variant="hero"
                   icon={<IconCash size={18} />}
                   disabled={!wallet.data.canWithdraw}
                   onClick={() => setWithdrawOpen(true)}
@@ -395,7 +396,7 @@ export function SellerWalletPage() {
                     ? shortOrderCode(tx.orderId)
                     : `#${tx.referenceId.slice(0, 8).toUpperCase()}`
                   return (
-                    <tr key={tx.walletTransactionId} className="hover:bg-bg/60">
+                    <tr key={tx.walletTransactionId} className="hover:bg-soft/60">
                       <td className="px-5 py-4 text-small text-text-2">{formatDateTime(tx.createdAt)}</td>
                       <td className="px-4 py-4 text-body font-medium text-text">
                         {tx.orderId ? (

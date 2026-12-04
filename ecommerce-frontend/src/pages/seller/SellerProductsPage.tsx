@@ -235,7 +235,7 @@ export function SellerProductsPage() {
                         : { label: 'Tạm ẩn', tone: 'neutral' as const }
 
                   return (
-                    <tr key={p.productId} className="hover:bg-bg/60">
+                    <tr key={p.productId} className="hover:bg-soft/60">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <ProductImage src={p.coverImageUrl} className="size-11 shrink-0 rounded-[10px]" iconSize={18} />
