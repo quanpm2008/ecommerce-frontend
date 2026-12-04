@@ -120,7 +120,7 @@ export async function listRelated(productId: string) {
   const card = findProduct(productId)
   if (!card) return []
   const page = await listProducts({ categoryId: card.categoryId, size: 20 }, 20)
-  return page.data.filter((p) => p.productId !== productId).slice(0, 4)
+  return page.data.filter((p) => p.productId !== productId).slice(0, 5)
 }
 
 /* ---------- II.6 cart ---------- */

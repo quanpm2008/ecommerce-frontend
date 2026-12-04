@@ -71,8 +71,10 @@ async function mockLogin(role: AuthRole, { email, password }: LoginValues) {
 }
 
 export default function AuthPreview() {
-  const [role, setRole] = useState<AuthRole>('customer')
-  const [start, setStart] = useState(SCREENS.customer[0].path)
+  const initialParams = new URLSearchParams(window.location.search)
+  const initialRole = (initialParams.get('role') as AuthRole | null) ?? 'customer'
+  const [role, setRole] = useState<AuthRole>(initialRole in SCREENS ? initialRole : 'customer')
+  const [start, setStart] = useState(initialParams.get('path') || SCREENS[initialRole in SCREENS ? initialRole : 'customer'][0].path)
   const [log, setLog] = useState<string>()
 
   return (
@@ -234,7 +236,7 @@ function Toolbar({
 }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(new URLSearchParams(window.location.search).get('toolbar') !== '0')
   const current = `${role}|${location.pathname}${location.search}`
 
   return (

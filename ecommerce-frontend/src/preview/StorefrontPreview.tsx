@@ -35,12 +35,14 @@ const SCREENS = [
 ]
 
 export default function StorefrontPreview() {
-  const [signedIn, setSignedIn] = useState(true)
+  const initialParams = new URLSearchParams(window.location.search)
+  const initialPath = initialParams.get('path') || '/'
+  const [signedIn, setSignedIn] = useState(initialParams.get('guest') !== '1')
   const [paymentBlocked, setPaymentBlocked] = useState(false)
   const cartCount = useSyncExternalStore(cartStore.subscribe, cartStore.count)
 
   return (
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[initialPath]}>
       <CustomerShell
         user={signedIn ? { fullName: 'Nguyễn Văn A' } : null}
         unreadCount={2}
@@ -115,7 +117,7 @@ function SearchRoute() {
 }
 
 function ProductSearchRoute({ query, onQueryChange }: { query: ProductQuery; onQueryChange: (q: ProductQuery) => void }) {
-  const result = useMockQuery(`products-${JSON.stringify(query)}`, () => listProducts(query, 6))
+  const result = useMockQuery(`products-${JSON.stringify(query)}`, () => listProducts(query))
   const related = useMockQuery(`related-${query.q}`, () => (query.q ? listSellers(query.q, 1, 1) : Promise.resolve(null)))
   return (
     <ProductSearchScreen
@@ -208,7 +210,7 @@ function Toolbar({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(new URLSearchParams(window.location.search).get('toolbar') !== '0')
   const current = SCREENS.find((s) => s.path === decodeURIComponent(location.pathname + location.search))?.path ?? ''
 
   return (
