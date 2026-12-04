@@ -17,8 +17,8 @@ export default function HomePage() {
   })
 
   const products = useQuery({
-    queryKey: ['catalog', 'products', { page, size: 12, sort: 'createdAt,desc' }],
-    queryFn: () => catalogApi.listProducts({ page, size: 12, sort: 'createdAt,desc' }),
+    queryKey: ['catalog', 'products', { page, size: 15, sort: 'createdAt,desc' }],
+    queryFn: () => catalogApi.listProducts({ page, size: 15, sort: 'createdAt,desc' }),
   })
 
   const sellers = useQuery({
