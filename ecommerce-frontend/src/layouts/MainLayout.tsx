@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useNavigate, useSearchParams } from 'react-router'
 import { CustomerShell } from '../components/customer'
+import { AssistantWidget } from '../features/assistant'
 import * as cartApi from '../services/api/cart'
 import { logout } from '../services/api/identity'
 import * as notificationsApi from '../services/api/notifications'
@@ -49,6 +50,7 @@ export default function MainLayout() {
       }}
     >
       <Outlet />
+      <AssistantWidget portal="storefront" />
     </CustomerShell>
   )
 }

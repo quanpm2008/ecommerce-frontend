@@ -20,6 +20,7 @@ import Tag from '../components/ui/Tag'
 import * as identityApi from '../services/api/identity'
 import * as notificationsApi from '../services/api/notifications'
 import { session, useSession } from '../services/session'
+import { AssistantWidget } from '../features/assistant'
 import { shopInitials } from '../utils/format'
 
 /**
@@ -214,6 +215,7 @@ export default function SellerLayout() {
           </div>
         </main>
       </div>
+      <AssistantWidget portal="seller" />
     </div>
   )
 }
