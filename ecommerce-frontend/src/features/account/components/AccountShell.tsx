@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconBell, IconEdit, IconFileText, IconLock, IconMapPin, IconUser } from '@tabler/icons-react'
+import { IconArrowLeft, IconEdit, IconFileText, IconLock, IconMapPin, IconUser } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
@@ -67,9 +67,6 @@ export default function AccountShell({
           )}
           <SidebarItem to={links.orders} icon={<IconFileText size={20} />}>
             Đơn mua
-          </SidebarItem>
-          <SidebarItem to={links.notifications} icon={<IconBell size={20} />}>
-            Thông báo
           </SidebarItem>
         </nav>
       </aside>

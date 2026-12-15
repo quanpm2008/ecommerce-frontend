@@ -1,47 +1,11 @@
-import {
-  IconAlertTriangle,
-  IconArrowBackUp,
-  IconBell,
-  IconCash,
-  IconCircleCheck,
-  IconHourglass,
-  IconPackage,
-  IconTrash,
-  IconTruck,
-} from '@tabler/icons-react'
+import { IconBell, IconTrash } from '@tabler/icons-react'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import Pagination from '../../components/ui/Pagination'
 import type { NotificationItem, PageMeta } from '../../types'
 import { cn } from '../../utils/cn'
-import { formatDate } from '../../utils/format'
 import { ListError } from '../catalog/components/ProductGrid'
-
-function notificationVisual(type: string) {
-  if (type.includes('DELIVERED')) return { Icon: IconTruck, bg: 'bg-accent-soft text-accent' }
-  if (type.includes('REJECTED') || type.includes('CANCELLED') || type.includes('FAILED') || type.includes('REMOVED') || type.includes('BANNED')) {
-    return { Icon: IconArrowBackUp, bg: 'bg-warn-soft text-warn' }
-  }
-  if (type.includes('PAID') || type.includes('APPROVED') || type.includes('CONFIRMED') || type.includes('FUNDS')) {
-    return { Icon: IconCircleCheck, bg: 'bg-info-soft text-info' }
-  }
-  if (type.includes('REFUND') || type.includes('WITHDRAWAL')) {
-    return { Icon: IconCash, bg: 'bg-soft text-text-2' }
-  }
-  if (type.includes('AUTO_') || type.includes('EXPIRED')) {
-    return { Icon: IconHourglass, bg: 'bg-soft text-text-2' }
-  }
-  if (type.includes('ORDER')) return { Icon: IconPackage, bg: 'bg-accent-soft text-accent' }
-  return { Icon: IconAlertTriangle, bg: 'bg-soft text-text-2' }
-}
-
-function relativeOrDate(iso: string): string {
-  const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  if (diffSec < 60) return 'Vừa xong'
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`
-  return formatDate(iso)
-}
+import { notificationVisual, relativeOrDate } from './notificationUtils'
 
 /**
  * Shared notification list for Customer II.11 and Seller III.7 (UC-G01).

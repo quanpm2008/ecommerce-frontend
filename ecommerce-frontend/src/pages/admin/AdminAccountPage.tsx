@@ -1,12 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import Alert from '../../components/ui/Alert'
 import Button from '../../components/ui/Button'
 import TextField from '../../components/ui/TextField'
+import NotificationsList from '../../features/notifications/NotificationsList'
 import { ApiError } from '../../services/api/client'
 import * as identityApi from '../../services/api/identity'
+import * as notificationsApi from '../../services/api/notifications'
 import { session, useSession } from '../../services/session'
+import type { NotificationItem } from '../../types'
 
 function getErrorMessage(err: unknown, fallback: string) {
   if (err instanceof ApiError) return err.message
@@ -176,6 +179,66 @@ export function AdminAccountPage() {
           </form>
         </section>
       </div>
+    </div>
+  )
+}
+
+export function AdminNotificationsPage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [page, setPage] = useState(1)
+  const [markingAll, setMarkingAll] = useState(false)
+
+  const list = useQuery({
+    queryKey: ['notifications', 'me', { page }],
+    queryFn: () => notificationsApi.listNotifications({ page, size: 20 }),
+  })
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+  }
+
+  const handleSelect = async (item: NotificationItem) => {
+    if (!item.isRead) {
+      await notificationsApi.markNotificationRead(item.notificationId).catch(() => undefined)
+      refresh()
+    }
+    if (item.reference?.type === 'ORDER') navigate(`/admin/orders/${item.reference.id}`)
+    else if (item.reference?.type === 'PRODUCT') navigate('/admin/products')
+    else if (item.reference?.type === 'SELLER') navigate(`/admin/users/sellers/${item.reference.id}`)
+    else if (item.reference?.type === 'CHECKOUT_SESSION' || item.reference?.type === 'REFUND') {
+      navigate('/admin/orders?tab=issues')
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-h1 text-text">Thông báo quản trị</h1>
+        <p className="mt-1 text-body text-text-2">Theo dõi cảnh báo vận hành và sự cố dành cho tài khoản quản trị.</p>
+      </div>
+
+      <NotificationsList
+        items={list.data?.data ?? []}
+        meta={list.data?.meta}
+        page={page}
+        onPageChange={setPage}
+        loading={list.isPending}
+        error={list.isError ? 'Không tải được danh sách thông báo.' : undefined}
+        onRetry={() => void list.refetch()}
+        onSelect={(item) => void handleSelect(item)}
+        markingAll={markingAll}
+        onMarkAllRead={async () => {
+          setMarkingAll(true)
+          await notificationsApi.markAllNotificationsRead().catch(() => undefined)
+          setMarkingAll(false)
+          refresh()
+        }}
+        onDelete={async (id) => {
+          await notificationsApi.deleteNotification(id).catch(() => undefined)
+          refresh()
+        }}
+      />
     </div>
   )
 }
