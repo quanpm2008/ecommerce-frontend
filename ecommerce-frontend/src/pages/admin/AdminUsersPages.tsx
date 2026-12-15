@@ -308,6 +308,7 @@ export function AdminUsersPage() {
                 {sellersQuery.data!.data.map((row) => {
                   const ap = APPROVAL_META[row.sellerProfile.approvalStatus]
                   const st = PROFILE_STATUS_META[row.sellerProfile.status]
+                  const isApproved = row.sellerProfile.approvalStatus === 'APPROVED'
                   return (
                     <tr key={row.sellerProfile.sellerId} className="transition-colors hover:bg-soft/40">
                       <td className="px-5 py-3.5">
@@ -331,7 +332,7 @@ export function AdminUsersPage() {
                         <Tag tone={ap.tone}>{ap.label}</Tag>
                       </td>
                       <td className="px-4 py-3.5">
-                        <Tag tone={st.tone}>{st.label}</Tag>
+                        {isApproved ? <Tag tone={st.tone}>{st.label}</Tag> : <Tag tone="neutral">Chưa hoạt động</Tag>}
                       </td>
                       <td className="px-4 py-3.5 text-small text-text-2">
                         {formatDate(row.sellerProfile.registeredAt)}
@@ -506,6 +507,7 @@ export function AdminUserDetailPage() {
   const customerProfile = !isSeller && 'customerProfile' in data ? data.customerProfile : null
 
   const profileStatus: ProfileStatus = sellerProfile ? sellerProfile.status : (customerProfile?.status ?? 'ACTIVE')
+  const isSellerApproved = !sellerProfile || sellerProfile.approvalStatus === 'APPROVED'
   const isBanned = profileStatus === 'BANNED' || user.accountStatus === 'BANNED' || user.accountStatus === 'DISABLED'
   const banReason = sellerProfile ? sellerProfile.banReason : ('banReason' in data ? data.banReason : customerProfile?.banReason ?? null)
   const registeredAt = sellerProfile ? sellerProfile.registeredAt : (customerProfile?.createdAt ?? '')
@@ -540,7 +542,11 @@ export function AdminUserDetailPage() {
                   {APPROVAL_META[sellerProfile.approvalStatus].label}
                 </Tag>
               )}
-              <Tag tone={PROFILE_STATUS_META[profileStatus].tone}>{PROFILE_STATUS_META[profileStatus].label}</Tag>
+              {isSellerApproved ? (
+                <Tag tone={PROFILE_STATUS_META[profileStatus].tone}>{PROFILE_STATUS_META[profileStatus].label}</Tag>
+              ) : (
+                <Tag tone="neutral">Chưa hoạt động</Tag>
+              )}
               {user.accountStatus === 'DISABLED' && <Tag tone="neutral">Đã khóa đăng nhập</Tag>}
             </div>
             <p className="text-small text-text-2">
@@ -553,14 +559,22 @@ export function AdminUserDetailPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {isBanned ? (
-            <Button variant="secondary" icon={<IconLockOpen size={16} />} onClick={openUnbanModal}>
-              Gỡ cấm
-            </Button>
+          {isSellerApproved ? (
+            isBanned ? (
+              <Button variant="secondary" icon={<IconLockOpen size={16} />} onClick={openUnbanModal}>
+                Gỡ cấm
+              </Button>
+            ) : (
+              <Button variant="danger" icon={<IconBan size={16} />} onClick={openBanModal}>
+                Cấm tài khoản
+              </Button>
+            )
           ) : (
-            <Button variant="danger" icon={<IconBan size={16} />} onClick={openBanModal}>
-              Cấm tài khoản
-            </Button>
+            sellerProfile?.approvalStatus === 'PENDING' && (
+              <Link to="/admin/seller-approvals" className={buttonClasses({ variant: 'primary', size: 'm' })}>
+                Duyệt hồ sơ
+              </Link>
+            )
           )}
         </div>
       </section>
@@ -579,12 +593,16 @@ export function AdminUserDetailPage() {
             <div>
               <dt className="text-text-3">Chế độ truy cập</dt>
               <dd className="mt-0.5 font-medium text-text">
-                {ACCESS_MODE_LABELS[user.accessMode] ?? user.accessMode}
+                {isSellerApproved
+                  ? (ACCESS_MODE_LABELS[user.accessMode] ?? user.accessMode)
+                  : 'Chưa kích hoạt (chỉ mở sau khi duyệt)'}
               </dd>
             </div>
             <div>
               <dt className="text-text-3">Trạng thái tài khoản</dt>
-              <dd className="mt-0.5 font-medium text-text">{user.accountStatus}</dd>
+              <dd className="mt-0.5 font-medium text-text">
+                {isSellerApproved ? user.accountStatus : APPROVAL_META[sellerProfile!.approvalStatus].label}
+              </dd>
             </div>
             {user.bannedAt && (
               <div>
@@ -627,7 +645,7 @@ export function AdminUserDetailPage() {
             </Alert>
           )}
 
-          {sellerProfile && (
+          {sellerProfile && isSellerApproved && (
             <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
               <Link
                 to={`/sellers/${sellerProfile.sellerId}`}
@@ -651,38 +669,40 @@ export function AdminUserDetailPage() {
 
         {/* Right column: Obligations & Seller Applications */}
         <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-h3 text-text">Trạng thái &amp; nghĩa vụ tài khoản</h2>
-              {banImpact?.evaluatedAt && (
-                <span className="text-caption text-text-3">
-                  Đánh giá lúc {formatDateTime(banImpact.evaluatedAt)}
-                </span>
-              )}
-            </div>
-
-            {obligations ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <ObligationItem label="Đơn hàng đang mở" active={obligations.hasOpenOrders} />
-                <ObligationItem label="Thanh toán đang chờ" active={obligations.hasPendingPayment} />
-                <ObligationItem label="Hoàn tiền chưa xong" active={obligations.hasUnresolvedRefund} />
-                <ObligationItem label="Nghĩa vụ tài chính đang chờ" active={obligations.hasPendingFinance} />
-                <div className="rounded-field border border-line bg-soft/50 px-3.5 py-2.5">
-                  <p className="text-caption text-text-3">Số dư chờ quyết toán</p>
-                  <p className="mt-0.5 text-price text-text">{formatVnd(obligations.pendingBalanceVnd)}</p>
-                </div>
-                <div className="rounded-field border border-line bg-soft/50 px-3.5 py-2.5">
-                  <p className="text-caption text-text-3">Số dư khả dụng</p>
-                  <p className="mt-0.5 text-price text-text">{formatVnd(obligations.availableBalanceVnd)}</p>
-                </div>
+          {isSellerApproved && (
+            <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-h3 text-text">Trạng thái &amp; nghĩa vụ tài khoản</h2>
+                {banImpact?.evaluatedAt && (
+                  <span className="text-caption text-text-3">
+                    Đánh giá lúc {formatDateTime(banImpact.evaluatedAt)}
+                  </span>
+                )}
               </div>
-            ) : (
-              <p className="text-small text-text-2">
-                Chưa có bản ghi đánh giá nghĩa vụ khi cấm. Hệ thống sẽ tự động kiểm tra đơn đang mở, hoàn tiền và số dư
-                ví khi thực hiện cấm tài khoản.
-              </p>
-            )}
-          </section>
+
+              {obligations ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <ObligationItem label="Đơn hàng đang mở" active={obligations.hasOpenOrders} />
+                  <ObligationItem label="Thanh toán đang chờ" active={obligations.hasPendingPayment} />
+                  <ObligationItem label="Hoàn tiền chưa xong" active={obligations.hasUnresolvedRefund} />
+                  <ObligationItem label="Nghĩa vụ tài chính đang chờ" active={obligations.hasPendingFinance} />
+                  <div className="rounded-field border border-line bg-soft/50 px-3.5 py-2.5">
+                    <p className="text-caption text-text-3">Số dư chờ quyết toán</p>
+                    <p className="mt-0.5 text-price text-text">{formatVnd(obligations.pendingBalanceVnd)}</p>
+                  </div>
+                  <div className="rounded-field border border-line bg-soft/50 px-3.5 py-2.5">
+                    <p className="text-caption text-text-3">Số dư khả dụng</p>
+                    <p className="mt-0.5 text-price text-text">{formatVnd(obligations.availableBalanceVnd)}</p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-small text-text-2">
+                  Chưa có bản ghi đánh giá nghĩa vụ khi cấm. Hệ thống sẽ tự động kiểm tra đơn đang mở, hoàn tiền và số dư
+                  ví khi thực hiện cấm tài khoản.
+                </p>
+              )}
+            </section>
+          )}
 
           {isSeller && (
             <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-6">
