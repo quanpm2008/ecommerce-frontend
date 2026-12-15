@@ -40,7 +40,7 @@ export function SearchPage() {
     maxPriceVnd: parsePositiveInt(params.get('maxPriceVnd')),
     sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : undefined,
     page,
-    size: 12,
+    size: 15,
   }
 
   const categories = useQuery({
@@ -130,7 +130,10 @@ export function ProductDetailPage() {
     queryKey: ['catalog', 'product', productId],
     queryFn: () => catalogApi.getProductDetail(productId),
     enabled: Boolean(productId),
-    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+    retryDelay: (attempt) => 800 * (attempt + 1),
   })
 
   const ratingFilter = typeof reviewFilter === 'number' ? reviewFilter : undefined
@@ -138,15 +141,30 @@ export function ProductDetailPage() {
     queryKey: ['catalog', 'reviews', productId, { rating: ratingFilter, page: reviewPage }],
     queryFn: () => catalogApi.listProductReviews(productId, { rating: ratingFilter, page: reviewPage, size: 10 }),
     enabled: Boolean(productId) && detail.isSuccess,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   })
 
   const related = useQuery({
     queryKey: ['catalog', 'related', productId],
-    queryFn: () => catalogApi.listRelatedProducts(productId, 4),
+    queryFn: () => catalogApi.listRelatedProducts(productId, 5),
     enabled: Boolean(productId) && detail.isSuccess,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   })
 
-  const notFound = detail.error instanceof ApiError && detail.error.status === 404
+  const isOutOfStock = Boolean(
+    detail.data && (detail.data.stockStatus === 'OUT_OF_STOCK' || detail.data.availableQuantity <= 0),
+  )
+  const alternatives = useQuery({
+    queryKey: ['catalog', 'alternatives', productId],
+    queryFn: () => catalogApi.listAlternativeProducts(productId, 5),
+    enabled: Boolean(productId) && isOutOfStock,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  })
+
+  const notFound = !detail.data && detail.error instanceof ApiError && detail.error.status === 404
 
   if (detail.isPending) {
     return (
@@ -163,7 +181,7 @@ export function ProductDetailPage() {
     )
   }
 
-  if (detail.isError && !notFound) {
+  if (!detail.data && detail.isError && !notFound) {
     return (
       <PageContainer className="py-10">
         <ListError message="Không tải được thông tin sản phẩm." onRetry={() => void detail.refetch()} />
@@ -185,8 +203,9 @@ export function ProductDetailPage() {
       paymentBlocked={paymentBlocked}
       onAddToCart={async (qty) => {
         try {
-          await cartApi.addCartItem(productId, qty)
-          void queryClient.invalidateQueries({ queryKey: ['cart'] })
+          const updated = await cartApi.addCartItem(productId, qty)
+          queryClient.setQueryData(['cart', 'full'], updated)
+          queryClient.setQueryData(['cart', 'summary'], updated.summary)
         } catch (error) {
           if (error instanceof ApiError) {
             if (error.code === 'INSUFFICIENT_STOCK') return 'Số lượng vượt quá tồn kho khả dụng.'
@@ -211,6 +230,7 @@ export function ProductDetailPage() {
       onReviewsPageChange={setReviewPage}
       reviewsLoading={reviews.isPending}
       related={related.data ?? []}
+      alternatives={alternatives.data ?? []}
     />
   )
 }
@@ -227,16 +247,18 @@ export function SellerStorePage() {
     queryKey: ['identity', 'seller', sellerId],
     queryFn: () => identityApi.getPublicSeller(sellerId),
     enabled: Boolean(sellerId),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   })
 
   const products = useQuery({
-    queryKey: ['catalog', 'products', { sellerId, sort, page, size: 12 }],
-    queryFn: () => catalogApi.listProducts({ sellerId, sort, page, size: 12 }),
+    queryKey: ['catalog', 'products', { sellerId, sort, page, size: 15 }],
+    queryFn: () => catalogApi.listProducts({ sellerId, sort, page, size: 15 }),
     enabled: Boolean(sellerId) && seller.isSuccess,
   })
 
-  const notFound = seller.error instanceof ApiError && seller.error.status === 404
+  const notFound = !seller.data && seller.error instanceof ApiError && seller.error.status === 404
 
   return (
     <SellerScreen

@@ -40,7 +40,7 @@ export type MediaItemInput = {
   isCover: boolean
 }
 
-/** Item of GET /v1/products, /v1/products/{id}/related. */
+/** Item of GET /v1/products, /v1/products/{id}/related, /v1/products/{id}/alternatives. */
 export type ProductCard = {
   productId: Uuid
   productName: string
