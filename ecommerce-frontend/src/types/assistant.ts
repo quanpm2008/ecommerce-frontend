@@ -46,13 +46,30 @@ export type TurnView = {
   content: string
   tier: AssistantTier | string | null
   fallback: boolean
+  fallbackReason?: AssistantFallbackReason | string | null
+  products?: ProductCard[]
+  citations?: PolicyCitation[]
   createdAt: IsoDateTime
+}
+
+export type SessionSummaryResponse = {
+  sessionId: Uuid
+  title: string | null
+  accountType: 'CUSTOMER' | 'SELLER' | string
+  lastMessagePreview: string | null
+  turnCount: number
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+  expiresAt: IsoDateTime | null
 }
 
 export type SessionDetailResponse = {
   sessionId: Uuid
+  title: string | null
   accountType: 'CUSTOMER' | 'SELLER' | string
   shownProductIds: Uuid[]
-  expiresAt: IsoDateTime
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+  expiresAt: IsoDateTime | null
   turns: TurnView[]
 }

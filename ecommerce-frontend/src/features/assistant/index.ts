@@ -1,3 +1,4 @@
+export { default as AssistantHistoryPanel } from './components/AssistantHistoryPanel'
 export { default as AssistantMarkdown } from './components/AssistantMarkdown'
 export { default as AssistantProductCard } from './components/AssistantProductCard'
 export { default as AssistantWidget } from './components/AssistantWidget'

@@ -1,17 +1,18 @@
 import {
   IconArrowsDiagonal,
   IconBook,
+  IconHistory,
   IconLogin,
   IconMessageChatbot,
+  IconMessagePlus,
   IconMinimize,
-  IconRefresh,
   IconSearch,
   IconSend2,
   IconShieldCheck,
   IconSparkles,
   IconX,
 } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import Alert from '../../../components/ui/Alert'
@@ -34,6 +35,7 @@ import {
   saveTurnRichMeta,
 } from '../storage'
 import type { ChatMessageItem } from '../types'
+import AssistantHistoryPanel from './AssistantHistoryPanel'
 import AssistantMarkdown from './AssistantMarkdown'
 import AssistantProductCard from './AssistantProductCard'
 
@@ -76,22 +78,34 @@ function AssistantWidgetSession({
 }) {
   const location = useLocation()
   const dialogId = useId()
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [view, setView] = useState<'chat' | 'history'>('chat')
   const [sessionId, setSessionId] = useState<string | null>(() => (userId ? loadStoredSessionId(userId) : null))
   const [messages, setMessages] = useState<ChatMessageItem[]>([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [hydratedSessionId, setHydratedSessionId] = useState<string | null>(null)
   const [error, setError] = useState<AssistantErrorState | null>(null)
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const hydratedAttemptRef = useRef<string | null>(null)
   const listEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   const hydrating = Boolean(
-    open && userId && sessionId && hydratedSessionId !== sessionId && messages.length === 0,
+    open && view === 'chat' && userId && sessionId && hydratedSessionId !== sessionId && messages.length === 0,
   )
+
+  const sessionsQuery = useQuery({
+    queryKey: ['assistant', 'sessions', userId, role],
+    queryFn: ({ signal }) => assistantApi.listChatSessions({ page: 1, size: 50 }, signal),
+    enabled: open && role !== 'GUEST' && Boolean(userId) && view === 'history',
+    staleTime: 10_000,
+    retry: false,
+  })
 
   const catalogSample = useQuery({
     queryKey: ['catalog', 'products', { page: 1, size: 12, sort: 'createdAt,desc' }],
@@ -135,14 +149,14 @@ function AssistantWidgetSession({
             }
           }
           return {
-            id: `hist-${idx}-${t.createdAt}`,
+            id: `${sessionId}-${idx}-${t.createdAt}`,
             role: isAssistant ? 'ASSISTANT' : 'USER',
             content: t.content,
             tier: t.tier,
             fallback: t.fallback,
-            fallbackReason: matchedMeta?.fallbackReason ?? null,
-            products: matchedMeta?.products,
-            citations: matchedMeta?.citations,
+            fallbackReason: t.fallbackReason ?? matchedMeta?.fallbackReason ?? null,
+            products: t.products && t.products.length > 0 ? t.products : matchedMeta?.products,
+            citations: t.citations && t.citations.length > 0 ? t.citations : matchedMeta?.citations,
             createdAt: t.createdAt,
           }
         })
@@ -155,6 +169,8 @@ function AssistantWidgetSession({
           clearTurnRichMeta(sessionId)
           setSessionId(null)
           hydratedAttemptRef.current = null
+        } else if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setError({ message: 'Không thể tải lại nội dung đoạn chat này. Vui lòng thử lại.' })
         }
       })
       .finally(() => {
@@ -167,12 +183,12 @@ function AssistantWidgetSession({
     }
   }, [open, userId, sessionId])
 
-  // Auto-scroll to latest message when drawer opens or messages update.
+  // Auto-scroll to latest message when drawer opens in chat view or messages update.
   useEffect(() => {
-    if (!open) return
+    if (!open || view !== 'chat') return
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     listEndRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' })
-  }, [open, messages, sending])
+  }, [open, view, messages, sending])
 
   // Focus composer when opening and close on Escape.
   useEffect(() => {
@@ -229,6 +245,9 @@ function AssistantWidgetSession({
     const updated = [...nextUserMessages, assistantMsg]
     setMessages(updated)
     saveTurnRichMeta(res.sessionId, updated)
+    if (userId) {
+      void queryClient.invalidateQueries({ queryKey: ['assistant', 'sessions', userId, role] })
+    }
   }
 
   const sendMessage = async (rawText: string, options?: { skipAppendUser?: boolean }) => {
@@ -299,22 +318,60 @@ function AssistantWidgetSession({
     }
   }
 
-  const handleResetSession = () => {
+  const handleStartNewChat = () => {
     abortRef.current?.abort()
     setSending(false)
     setError(null)
     setDraft('')
-    const prevId = sessionId
     setSessionId(null)
     hydratedAttemptRef.current = null
     setHydratedSessionId(null)
     setMessages([])
+    setView('chat')
     if (userId) saveStoredSessionId(userId, null)
-    if (prevId) {
-      clearTurnRichMeta(prevId)
-      void assistantApi.deleteChatSession(prevId).catch(() => undefined)
+    window.setTimeout(() => textareaRef.current?.focus(), 40)
+  }
+
+  const handleSelectHistorySession = (targetSessionId: string) => {
+    if (targetSessionId === sessionId) {
+      setView('chat')
+      return
     }
-    textareaRef.current?.focus()
+    abortRef.current?.abort()
+    setSending(false)
+    setError(null)
+    setDraft('')
+    setMessages([])
+    hydratedAttemptRef.current = null
+    setHydratedSessionId(null)
+    setSessionId(targetSessionId)
+    setView('chat')
+    if (userId) saveStoredSessionId(userId, targetSessionId)
+  }
+
+  const handleDeleteHistorySession = async (targetSessionId: string) => {
+    if (!userId || deletingSessionId) return
+    setDeleteError(null)
+    setDeletingSessionId(targetSessionId)
+    try {
+      await assistantApi.deleteChatSession(targetSessionId)
+      clearTurnRichMeta(targetSessionId)
+      if (targetSessionId === sessionId) {
+        abortRef.current?.abort()
+        setSending(false)
+        setError(null)
+        setSessionId(null)
+        hydratedAttemptRef.current = null
+        setHydratedSessionId(null)
+        setMessages([])
+        saveStoredSessionId(userId, null)
+      }
+      await queryClient.invalidateQueries({ queryKey: ['assistant', 'sessions', userId, role] })
+    } catch {
+      setDeleteError('Không thể xóa đoạn chat lúc này. Vui lòng thử lại.')
+    } finally {
+      setDeletingSessionId(null)
+    }
   }
 
   const closeOnMobileNavigate = () => {
@@ -378,15 +435,32 @@ function AssistantWidgetSession({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-              {role !== 'GUEST' && (messages.length > 0 || sessionId) && (
+              {role !== 'GUEST' && (
                 <button
                   type="button"
-                  onClick={handleResetSession}
-                  title="Cuộc trò chuyện mới"
-                  aria-label="Cuộc trò chuyện mới"
+                  onClick={() => setView((v) => (v === 'history' ? 'chat' : 'history'))}
+                  title="Lịch sử đoạn chat"
+                  aria-label="Lịch sử đoạn chat"
+                  aria-pressed={view === 'history'}
+                  className={cn(
+                    'flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors',
+                    view === 'history'
+                      ? 'bg-[var(--color-hero-soft)] text-accent-dark ring-1 ring-[var(--color-hero-border)]'
+                      : 'text-text-3 hover:bg-soft hover:text-text',
+                  )}
+                >
+                  <IconHistory size={17} />
+                </button>
+              )}
+              {role !== 'GUEST' && (messages.length > 0 || sessionId || view === 'history') && (
+                <button
+                  type="button"
+                  onClick={handleStartNewChat}
+                  title="Đoạn chat mới"
+                  aria-label="Đoạn chat mới"
                   className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-soft hover:text-text"
                 >
-                  <IconRefresh size={17} />
+                  <IconMessagePlus size={17} />
                 </button>
               )}
               <button
@@ -416,6 +490,22 @@ function AssistantWidgetSession({
               loginHref={loginHref}
               returnTo={location.pathname + location.search}
               onClose={() => setOpen(false)}
+            />
+          ) : view === 'history' ? (
+            <AssistantHistoryPanel
+              sessions={sessionsQuery.data?.data ?? []}
+              totalItems={sessionsQuery.data?.meta?.totalItems ?? 0}
+              activeSessionId={sessionId}
+              loading={sessionsQuery.isLoading}
+              error={sessionsQuery.isError ? 'Không tải được danh sách đoạn chat.' : null}
+              deletingId={deletingSessionId}
+              deleteError={deleteError}
+              onBackToChat={() => setView('chat')}
+              onNewChat={handleStartNewChat}
+              onRetry={() => void sessionsQuery.refetch()}
+              onSelectSession={handleSelectHistorySession}
+              onDeleteSession={(id) => void handleDeleteHistorySession(id)}
+              onDismissDeleteError={() => setDeleteError(null)}
             />
           ) : (
             <>
