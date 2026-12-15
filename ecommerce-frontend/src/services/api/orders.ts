@@ -1,5 +1,6 @@
 import type {
   AdminOrderDetail,
+  AdminOrderStats,
   AdminOrderSummary,
   CancelOrderRequest,
   CheckoutPayRequest,
@@ -157,6 +158,10 @@ export function listSellerStockMovements(productId: string, params: { page?: num
 }
 
 /* ---------- Admin Orders (IV.1, IV.8, IV.9) ---------- */
+
+export function getAdminOrderStats(from: string, to: string) {
+  return apiRequest<AdminOrderStats>(`${BASE}/admin/stats${buildQuery({ from, to })}`)
+}
 
 export function listAdminOrders(
   params: {

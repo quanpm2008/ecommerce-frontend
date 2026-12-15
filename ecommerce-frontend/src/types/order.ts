@@ -326,6 +326,19 @@ export type StockMovement = {
 
 /* ---------- Admin Orders & Payments (IV.1, IV.8, IV.9) ---------- */
 
+export type AdminOrderStats = {
+  countByStatus: {
+    PAID: number
+    PACKING: number
+    DELIVERED: number
+    CONFIRMED: number
+    CANCELLED: number
+  }
+  overdueSellerCount: number
+  overdueCustomerCount: number
+  expiredCheckoutCount: number
+}
+
 export type AdminOrderSummary = {
   orderId: Uuid
   checkoutSessionId: Uuid

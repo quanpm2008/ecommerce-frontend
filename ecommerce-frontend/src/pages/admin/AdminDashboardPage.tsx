@@ -13,9 +13,12 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import Alert from '../../components/ui/Alert'
+import Button from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/button-styles'
 import { BannerPattern } from '../../components/ui/GeometricArt'
 import Tag from '../../components/ui/Tag'
+import { ApiError } from '../../services/api/client'
 import * as financeApi from '../../services/api/finance'
 import * as identityApi from '../../services/api/identity'
 import * as ordersApi from '../../services/api/orders'
@@ -33,6 +36,14 @@ function getCurrentMonthRange() {
   }
 }
 
+function retryOn503(failureCount: number, error: unknown) {
+  return error instanceof ApiError && error.status === 503 && failureCount < 2
+}
+
+function retryDelay503(attempt: number) {
+  return 800 * (attempt + 1)
+}
+
 /**
  * IV.1 Tổng quan (UC-E02) — Admin Dashboard.
  */
@@ -45,79 +56,70 @@ export default function AdminDashboardPage() {
     queryKey: ['admin', 'payment-summary', from, to],
     queryFn: () => paymentsApi.getAdminPaymentSummary(from, to),
     enabled: Boolean(from && to && from <= to),
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
 
   const financeSummary = useQuery({
     queryKey: ['admin', 'finance-summary'],
     queryFn: financeApi.getAdminFinanceSummary,
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
 
   const reconciliation = useQuery({
     queryKey: ['admin', 'reconciliation'],
     queryFn: financeApi.getAdminReconciliation,
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
 
-  // Order progress counts
-  const awaitingPayment = useQuery({
-    queryKey: ['admin', 'orders', 'count', 'AWAITING_PAYMENT'],
-    queryFn: () => ordersApi.listAdminOrders({ status: ['AWAITING_PAYMENT'], page: 1, size: 1 }),
-    retry: false,
-  })
-  const processingOrders = useQuery({
-    queryKey: ['admin', 'orders', 'count', 'PAID_PACKING'],
-    queryFn: () => ordersApi.listAdminOrders({ status: ['PAID', 'PACKING'], page: 1, size: 1 }),
-    retry: false,
-  })
-  const deliveredOrders = useQuery({
-    queryKey: ['admin', 'orders', 'count', 'DELIVERED'],
-    queryFn: () => ordersApi.listAdminOrders({ status: ['DELIVERED'], page: 1, size: 1 }),
-    retry: false,
-  })
-  const confirmedOrders = useQuery({
-    queryKey: ['admin', 'orders', 'count', 'CONFIRMED'],
-    queryFn: () => ordersApi.listAdminOrders({ status: ['CONFIRMED'], page: 1, size: 1 }),
-    retry: false,
-  })
-  const cancelledOrders = useQuery({
-    queryKey: ['admin', 'orders', 'count', 'CANCELLED_FAILED_EXPIRED'],
-    queryFn: () => ordersApi.listAdminOrders({ status: ['CANCELLED', 'PAYMENT_FAILED', 'EXPIRED'], page: 1, size: 1 }),
-    retry: false,
+  // Order progress & overdue counts (single stats endpoint)
+  const orderStats = useQuery({
+    queryKey: ['admin', 'order-stats', from, to],
+    queryFn: () => ordersApi.getAdminOrderStats(from, to),
+    enabled: Boolean(from && to && from <= to),
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
 
   // Action queues
-  const overdueSeller = useQuery({
-    queryKey: ['admin', 'orders', 'overdue', 'SELLER'],
-    queryFn: () => ordersApi.listAdminOrders({ overdue: 'SELLER', page: 1, size: 1 }),
-    retry: false,
-  })
-  const overdueCustomer = useQuery({
-    queryKey: ['admin', 'orders', 'overdue', 'CUSTOMER'],
-    queryFn: () => ordersApi.listAdminOrders({ overdue: 'CUSTOMER', page: 1, size: 1 }),
-    retry: false,
-  })
   const refundFailed = useQuery({
     queryKey: ['admin', 'payment-issues', 'REFUND_FAILED'],
     queryFn: () => paymentsApi.listAdminPaymentIssues({ type: 'REFUND_FAILED', page: 1, size: 1 }),
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
   const refundStuck = useQuery({
     queryKey: ['admin', 'payment-issues', 'REFUND_STUCK'],
     queryFn: () => paymentsApi.listAdminPaymentIssues({ type: 'REFUND_STUCK', page: 1, size: 1 }),
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
   const paymentPending = useQuery({
     queryKey: ['admin', 'payment-issues', 'PAYMENT_PENDING'],
     queryFn: () => paymentsApi.listAdminPaymentIssues({ type: 'PAYMENT_PENDING', page: 1, size: 1 }),
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
   const pendingSellers = useQuery({
     queryKey: ['admin', 'sellers', 'pending-count'],
     queryFn: () => identityApi.listAdminSellers({ approvalStatus: 'PENDING', page: 1, size: 1 }),
-    retry: false,
+    retry: retryOn503,
+    retryDelay: retryDelay503,
   })
+
+  const allDashboardQueries = [
+    paymentSummary,
+    financeSummary,
+    reconciliation,
+    orderStats,
+    refundFailed,
+    refundStuck,
+    paymentPending,
+    pendingSellers,
+  ]
+  const failedQueries = allDashboardQueries.filter((q) => q.isError)
 
   const collectedVnd = paymentSummary.data?.collectedVnd ?? 0
   const refundedVnd = paymentSummary.data?.refundedVnd ?? 0
@@ -129,34 +131,31 @@ export default function AdminDashboardPage() {
   const totalWithdrawnVnd = financeSummary.data?.totalWithdrawnVnd ?? 0
   const sellerAvailableVnd = financeSummary.data?.sellerAvailableVnd ?? 0
 
+  const statusCounts = orderStats.data?.countByStatus
+  const expiredCheckoutCount = orderStats.data?.expiredCheckoutCount ?? 0
+
   const progressRows = [
     {
-      label: 'Chờ thanh toán',
-      count: awaitingPayment.data?.meta?.totalItems ?? 0,
-      barClass: 'bg-text-3',
-      to: '/admin/orders?tab=orders&status=AWAITING_PAYMENT',
-    },
-    {
       label: 'Đang xử lý',
-      count: processingOrders.data?.meta?.totalItems ?? 0,
+      count: (statusCounts?.PAID ?? 0) + (statusCounts?.PACKING ?? 0),
       barClass: 'bg-info',
       to: '/admin/orders?tab=orders&status=PAID',
     },
     {
       label: 'Đã giao — chờ xác nhận',
-      count: deliveredOrders.data?.meta?.totalItems ?? 0,
+      count: statusCounts?.DELIVERED ?? 0,
       barClass: 'bg-warn',
       to: '/admin/orders?tab=orders&status=DELIVERED',
     },
     {
       label: 'Đã xác nhận',
-      count: confirmedOrders.data?.meta?.totalItems ?? 0,
+      count: statusCounts?.CONFIRMED ?? 0,
       barClass: 'bg-success',
       to: '/admin/orders?tab=orders&status=CONFIRMED',
     },
     {
-      label: 'Đã hủy / thất bại',
-      count: cancelledOrders.data?.meta?.totalItems ?? 0,
+      label: 'Đã hủy',
+      count: statusCounts?.CANCELLED ?? 0,
       barClass: 'bg-danger',
       to: '/admin/orders?tab=orders&status=CANCELLED',
     },
@@ -167,43 +166,46 @@ export default function AdminDashboardPage() {
   const queueItems = [
     {
       label: 'Seller quá 7 ngày chưa giao / từ chối',
-      count: overdueSeller.data?.meta?.totalItems ?? 0,
+      count: orderStats.isError ? null : (orderStats.data?.overdueSellerCount ?? 0),
       to: '/admin/orders?tab=orders&overdue=SELLER',
       urgentTone: 'warn' as const,
     },
     {
       label: 'Khách quá 7 ngày chưa xác nhận',
-      count: overdueCustomer.data?.meta?.totalItems ?? 0,
+      count: orderStats.isError ? null : (orderStats.data?.overdueCustomerCount ?? 0),
       to: '/admin/orders?tab=orders&overdue=CUSTOMER',
       urgentTone: 'warn' as const,
     },
     {
       label: 'Hoàn tiền lỗi / chờ lâu',
-      count: (refundFailed.data?.meta?.totalItems ?? 0) + (refundStuck.data?.meta?.totalItems ?? 0),
+      count:
+        refundFailed.isError || refundStuck.isError
+          ? null
+          : (refundFailed.data?.meta?.totalItems ?? 0) + (refundStuck.data?.meta?.totalItems ?? 0),
       to: '/admin/orders?tab=issues',
       urgentTone: 'danger' as const,
     },
     {
       label: 'Ví seller lệch số dư (đã chặn rút)',
-      count: reconciliation.data?.inconsistentWallets?.length ?? 0,
+      count: reconciliation.isError ? null : (reconciliation.data?.inconsistentWallets?.length ?? 0),
       to: '/admin/orders?tab=issues',
       urgentTone: 'danger' as const,
     },
     {
       label: 'Thanh toán chưa rõ, cần đối soát',
-      count: paymentPending.data?.meta?.totalItems ?? 0,
+      count: paymentPending.isError ? null : (paymentPending.data?.meta?.totalItems ?? 0),
       to: '/admin/orders?tab=issues',
       urgentTone: 'warn' as const,
     },
     {
       label: 'Ví seller bị đóng băng do bị cấm',
-      count: financeSummary.data?.frozenWalletCount ?? 0,
+      count: financeSummary.isError ? null : (financeSummary.data?.frozenWalletCount ?? 0),
       to: '/admin/users?tab=sellers&status=BANNED',
       urgentTone: 'neutral' as const,
     },
   ]
 
-  const pendingSellerCount = pendingSellers.data?.meta?.totalItems ?? 0
+  const pendingSellerCount = pendingSellers.isError ? null : (pendingSellers.data?.meta?.totalItems ?? 0)
 
   return (
     <div className="flex flex-col gap-6">
@@ -250,6 +252,23 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 6 KPI cards (3x2 grid) */}
+      {failedQueries.length > 0 && (
+        <Alert tone="warn" className="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            Một số chỉ số ({failedQueries.length}) tạm thời chưa tải được (máy chủ đang bận). Không hiển thị số 0 giả
+            cho các mục lỗi.
+          </span>
+          <Button
+            variant="secondary"
+            size="s"
+            icon={<IconRefresh size={14} />}
+            onClick={() => failedQueries.forEach((q) => void q.refetch())}
+          >
+            Thử lại
+          </Button>
+        </Alert>
+      )}
+
       <section aria-label="Chỉ số tài chính" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div className="flex flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
           <div className="flex items-center justify-between gap-2">
@@ -258,7 +277,9 @@ export default function AdminDashboardPage() {
               <IconCoin aria-hidden size={17} />
             </span>
           </div>
-          <p className="text-number text-text">{paymentSummary.isLoading ? '—' : formatVnd(collectedVnd)}</p>
+          <p className="text-number text-text">
+            {paymentSummary.isLoading || paymentSummary.isError ? '—' : formatVnd(collectedVnd)}
+          </p>
           <p className="text-caption text-text-3">Trong khoảng {from} → {to}</p>
         </div>
 
@@ -269,7 +290,9 @@ export default function AdminDashboardPage() {
               <IconArrowBackUp aria-hidden size={17} />
             </span>
           </div>
-          <p className="text-number text-text">{paymentSummary.isLoading ? '—' : formatVnd(refundedVnd)}</p>
+          <p className="text-number text-text">
+            {paymentSummary.isLoading || paymentSummary.isError ? '—' : formatVnd(refundedVnd)}
+          </p>
           <p className="text-caption text-text-3">Hoàn tiền thành công trong kỳ</p>
         </div>
 
@@ -281,11 +304,16 @@ export default function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-number text-text">
-            {paymentSummary.isLoading || financeSummary.isLoading ? '—' : formatVnd(pendingRefundAndSettlementVnd)}
+            {paymentSummary.isLoading || financeSummary.isLoading || paymentSummary.isError || financeSummary.isError
+              ? '—'
+              : formatVnd(pendingRefundAndSettlementVnd)}
           </p>
           <p className="text-caption text-text-3">
-            Chờ hoàn {formatVnd(paymentSummary.data?.pendingRefundVnd ?? 0)} · Chờ quyết toán{' '}
-            {formatVnd((financeSummary.data?.sellerPendingVnd ?? 0) + (financeSummary.data?.platformPendingVnd ?? 0))}
+            Chờ hoàn {paymentSummary.isError ? '—' : formatVnd(paymentSummary.data?.pendingRefundVnd ?? 0)} · Chờ quyết
+            toán{' '}
+            {financeSummary.isError
+              ? '—'
+              : formatVnd((financeSummary.data?.sellerPendingVnd ?? 0) + (financeSummary.data?.platformPendingVnd ?? 0))}
           </p>
         </div>
 
@@ -297,7 +325,7 @@ export default function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-number text-accent">
-            {financeSummary.isLoading ? '—' : formatVnd(commissionSettledVnd)}
+            {financeSummary.isLoading || financeSummary.isError ? '—' : formatVnd(commissionSettledVnd)}
           </p>
           <p className="text-caption text-accent-dark/80">Doanh thu hoa hồng đã quyết toán</p>
         </div>
@@ -310,7 +338,7 @@ export default function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-number text-text">
-            {financeSummary.isLoading ? '—' : formatVnd(totalWithdrawnVnd)}
+            {financeSummary.isLoading || financeSummary.isError ? '—' : formatVnd(totalWithdrawnVnd)}
           </p>
           <p className="text-caption text-text-3">Tổng số tiền seller đã rút ra</p>
         </div>
@@ -323,12 +351,14 @@ export default function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-number text-text">
-            {financeSummary.isLoading ? '—' : formatVnd(sellerAvailableVnd)}
+            {financeSummary.isLoading || financeSummary.isError ? '—' : formatVnd(sellerAvailableVnd)}
           </p>
           <p className="text-caption text-text-3">
-            {(financeSummary.data?.frozenAvailableVnd ?? 0) > 0
-              ? `Gồm ${formatVnd(financeSummary.data?.frozenAvailableVnd ?? 0)} đang đóng băng`
-              : 'Có thể rút bởi người bán'}
+            {financeSummary.isError
+              ? '—'
+              : (financeSummary.data?.frozenAvailableVnd ?? 0) > 0
+                ? `Gồm ${formatVnd(financeSummary.data?.frozenAvailableVnd ?? 0)} đang đóng băng`
+                : 'Có thể rút bởi người bán'}
           </p>
         </div>
       </section>
@@ -339,8 +369,13 @@ export default function AdminDashboardPage() {
         <section className="flex flex-col justify-between rounded-card border border-line bg-surface p-6">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-h3 text-text">Tiến độ đơn</h2>
-              <span className="text-small text-text-3">Tổng {totalOrderCount.toLocaleString('vi-VN')} đơn</span>
+              <div>
+                <h2 className="text-h3 text-text">Tiến độ đơn</h2>
+                <p className="text-caption text-text-3">Trong khoảng {from} → {to}</p>
+              </div>
+              <span className="text-small text-text-3">
+                {orderStats.isLoading || orderStats.isError ? '—' : `Tổng ${totalOrderCount.toLocaleString('vi-VN')} đơn`}
+              </span>
             </div>
 
             <div className="mt-5 flex flex-col gap-4">
@@ -351,19 +386,26 @@ export default function AdminDashboardPage() {
                     <div className="flex items-center justify-between text-small">
                       <span className="text-text-2 transition-colors group-hover:text-text">{row.label}</span>
                       <span className="font-medium text-text">
-                        {row.count.toLocaleString('vi-VN')}{' '}
-                        <span className="font-normal text-text-3">({pct}%)</span>
+                        {orderStats.isError ? '—' : row.count.toLocaleString('vi-VN')}{' '}
+                        {!orderStats.isError && <span className="font-normal text-text-3">({pct}%)</span>}
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-soft">
                       <div
                         className={`h-full rounded-full transition-all ${row.barClass}`}
-                        style={{ width: `${row.count > 0 ? Math.max(pct, 2) : 0}%` }}
+                        style={{ width: `${!orderStats.isError && row.count > 0 ? Math.max(pct, 2) : 0}%` }}
                       />
                     </div>
                   </Link>
                 )
               })}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between rounded-xl bg-soft/60 px-3.5 py-2.5 text-small">
+              <span className="text-text-2">Phiên thanh toán hết hạn trong kỳ</span>
+              <span className="font-medium tabular-nums text-text">
+                {orderStats.isLoading || orderStats.isError ? '—' : expiredCheckoutCount.toLocaleString('vi-VN')}
+              </span>
             </div>
           </div>
 
@@ -387,8 +429,11 @@ export default function AdminDashboardPage() {
               {queueItems.map((item) => (
                 <li key={item.label} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <Tag tone={item.count > 0 ? item.urgentTone : 'neutral'} className="min-w-[34px] justify-center">
-                      {item.count}
+                    <Tag
+                      tone={item.count !== null && item.count > 0 ? item.urgentTone : 'neutral'}
+                      className="min-w-[34px] justify-center"
+                    >
+                      {item.count === null ? '—' : item.count}
                     </Tag>
                     <span className="truncate text-small text-text">{item.label}</span>
                   </div>
@@ -412,7 +457,11 @@ export default function AdminDashboardPage() {
               <div>
                 <p className="text-h3 text-accent-dark">Hồ sơ người bán chờ duyệt</p>
                 <p className="text-small text-accent-dark/80">
-                  Hiện có <strong className="font-semibold text-accent-dark">{pendingSellerCount}</strong> hồ sơ đang chờ xét duyệt.
+                  Hiện có{' '}
+                  <strong className="font-semibold text-accent-dark">
+                    {pendingSellerCount === null ? '—' : pendingSellerCount}
+                  </strong>{' '}
+                  hồ sơ đang chờ xét duyệt.
                 </p>
               </div>
             </div>
