@@ -53,6 +53,8 @@ export const router = createBrowserRouter([
       { path: 'about', Component: AboutPage },
       { path: 'contact', Component: ContactPage },
       { path: 'policy', Component: PolicyPage },
+      { path: 'chinh-sach', Component: PolicyPage },
+      { path: 'chinh-sach/:docId', Component: PolicyPage },
       {
         element: (
           <RequireRole role="customer">

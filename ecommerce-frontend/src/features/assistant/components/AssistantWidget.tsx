@@ -776,15 +776,27 @@ function MessageBubble({
           <div className="mt-3 flex flex-col gap-1.5 border-t border-line pt-2.5">
             <span className="text-[11px] font-medium text-text-3">Căn cứ chính sách</span>
             <div className="flex flex-wrap gap-1.5">
-              {citations.map((citation) => (
-                <span
-                  key={citation.policyId}
-                  className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-2.5 py-1 text-[11.5px] font-medium text-accent-dark"
-                >
-                  <IconBook aria-hidden size={13} className="shrink-0" />
-                  <span className="truncate">{citation.title}</span>
-                </span>
-              ))}
+              {citations.map((citation) =>
+                citation.url?.startsWith('/chinh-sach') ? (
+                  <AppLink
+                    key={citation.policyId}
+                    href={citation.url}
+                    onClick={onNavigate}
+                    className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-2.5 py-1 text-[11.5px] font-medium text-accent-dark transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <IconBook aria-hidden size={13} className="shrink-0" />
+                    <span className="truncate">{citation.title}</span>
+                  </AppLink>
+                ) : (
+                  <span
+                    key={citation.policyId}
+                    className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-2.5 py-1 text-[11.5px] font-medium text-accent-dark"
+                  >
+                    <IconBook aria-hidden size={13} className="shrink-0" />
+                    <span className="truncate">{citation.title}</span>
+                  </span>
+                ),
+              )}
             </div>
           </div>
         )}

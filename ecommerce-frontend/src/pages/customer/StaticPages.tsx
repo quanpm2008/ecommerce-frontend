@@ -1,4 +1,9 @@
+import { useEffect } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { PageContainer } from '../../components/customer'
+import Tag from '../../components/ui/Tag'
+import { cn } from '../../utils/cn'
+import { findPolicyDoc, POLICY_DOCS } from './policyDocs'
 
 function StaticDoc({ title, paragraphs }: { title: string; paragraphs: string[] }) {
   return (
@@ -40,14 +45,83 @@ export function ContactPage() {
 }
 
 export function PolicyPage() {
+  const { docId } = useParams<{ docId?: string }>()
+  const { hash } = useLocation()
+  const activeDoc = findPolicyDoc(docId)
+  const activeSectionId = hash.replace(/^#/, '')
+
+  useEffect(() => {
+    if (!activeSectionId) {
+      window.scrollTo({ top: 0 })
+      return
+    }
+    const target = document.getElementById(activeSectionId)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [activeDoc.id, activeSectionId])
+
   return (
-    <StaticDoc
-      title="Chính sách & Điều khoản"
-      paragraphs={[
-        '1. Thanh toán & giữ hàng: Đơn hàng chờ thanh toán được giữ tồn kho trong thời hạn quy định. Nếu quá hạn hoặc thanh toán thất bại, tồn kho tự động hoàn lại.',
-        '2. Xác nhận giao nhận: Sau khi người bán xác nhận đã giao hàng, khách hàng có 7 ngày để xác nhận đã nhận; quá hạn hệ thống tự động xác nhận và quyết toán cho người bán.',
-        '3. Hoàn tiền & rút tiền: Mọi giao dịch tài chính đều sử dụng bộ giả lập nội bộ và được ghi nhận minh bạch trong lịch sử đơn hàng và ví người bán.',
-      ]}
-    />
+    <PageContainer className="py-8 sm:py-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] lg:items-start">
+        <aside className="rounded-card border border-line bg-surface p-3 lg:sticky lg:top-20">
+          <p className="px-3 py-2 text-caption font-semibold uppercase tracking-wide text-text-3">
+            Chính sách &amp; FAQ
+          </p>
+          <nav aria-label="Danh mục chính sách" className="flex flex-col gap-1">
+            {POLICY_DOCS.map((doc) => {
+              const active = doc.id === activeDoc.id
+              return (
+                <Link
+                  key={doc.id}
+                  to={`/chinh-sach/${doc.id}`}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-field px-3 py-2 text-small transition-colors',
+                    active ? 'bg-accent-soft font-medium text-accent' : 'text-text-2 hover:bg-soft hover:text-text',
+                  )}
+                >
+                  <span className="line-clamp-2">{doc.title}</span>
+                  {doc.audience === 'SELLER' && <Tag tone="green">Seller</Tag>}
+                </Link>
+              )
+            })}
+          </nav>
+        </aside>
+
+        <article className="flex flex-col gap-5 rounded-card border border-line bg-surface p-6 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line pb-4">
+            <h1 className="text-h1 text-text">{activeDoc.title}</h1>
+            <Tag tone={activeDoc.audience === 'SELLER' ? 'green' : 'neutral'}>
+              {activeDoc.audience === 'SELLER' ? 'Người bán' : 'Công khai'}
+            </Tag>
+          </div>
+
+          <div className="flex flex-col gap-5">
+            {activeDoc.sections.map((section) => {
+              const highlighted = activeSectionId === section.id
+              return (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className={cn(
+                    'scroll-mt-24 rounded-card border p-4 transition-colors',
+                    highlighted
+                      ? 'border-[var(--color-hero-border)] bg-[var(--color-hero-soft)]'
+                      : 'border-line bg-bg/50',
+                  )}
+                >
+                  <h2 className="text-h3 text-text">{section.heading}</h2>
+                  <ul className="mt-2.5 flex list-disc flex-col gap-1.5 pl-5 text-body leading-relaxed text-text-2">
+                    {section.points.map((point, idx) => (
+                      <li key={idx}>{point}</li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
+          </div>
+        </article>
+      </div>
+    </PageContainer>
   )
 }
