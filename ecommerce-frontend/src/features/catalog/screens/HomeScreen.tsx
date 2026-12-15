@@ -20,7 +20,12 @@ import {
 } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { PageContainer, useCustomerLinks } from '../../../components/customer'
+import {
+  PageContainer,
+  ProductSearchBox,
+  useCustomerLinks,
+  type SearchSuggestionFetcher,
+} from '../../../components/customer'
 import AppLink from '../../../components/ui/AppLink'
 import Button from '../../../components/ui/Button'
 import { buttonClasses } from '../../../components/ui/button-styles'
@@ -45,6 +50,8 @@ export type HomeScreenProps = ListStatus & {
   sellers: SellerSummary[]
   /** Defaults to navigating to the search page (II.2). */
   onSearch?: (q: string) => void
+  /** Optional live search suggestion fetcher (returns matching products + total). */
+  fetchSuggestions?: SearchSuggestionFetcher
   /** Mock/preview only. */
   placeholderFor?: (productId: string) => ReactNode
 }
@@ -76,6 +83,7 @@ export default function HomeScreen({
   onPageChange,
   sellers,
   onSearch,
+  fetchSuggestions,
   loading,
   error,
   onRetry,
@@ -89,8 +97,10 @@ export default function HomeScreen({
   return (
     <div className="flex flex-col">
       {/* Full-bleed Soft Pastel Lime Hero */}
-      <section className="relative overflow-hidden w-full border-b border-[var(--color-hero-border)] bg-[var(--color-hero)] py-6 md:py-7">
-        <BannerPattern variant="hero" className="absolute inset-y-0 right-0 h-full w-[480px] opacity-85" />
+      <section className="relative z-20 w-full border-b border-[var(--color-hero-border)] bg-[var(--color-hero)] py-6 md:py-7">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <BannerPattern variant="hero" className="absolute inset-y-0 right-0 h-full w-[480px] opacity-85" />
+        </div>
         <PageContainer className="relative grid items-center gap-6 md:grid-cols-12">
           <div className="flex flex-col gap-3 md:col-span-7">
             <h1 className="text-[26px] font-bold leading-[1.16] tracking-[-0.025em] text-text sm:text-[32px]">
@@ -99,27 +109,28 @@ export default function HomeScreen({
             <p className="max-w-xl text-small text-text-2 sm:text-body">
               Hàng từ 100% người bán đã được duyệt. Không flash sale ảo, không mã giảm giá — chỉ có giá minh bạch.
             </p>
-            <form
-              role="search"
-              className="mt-1 flex w-full max-w-[560px] items-center gap-2 rounded-lg bg-white p-1.5 shadow-[0_2px_10px_rgba(24,24,27,0.06)] transition focus-within:ring-2 focus-within:ring-text/25"
-              onSubmit={(event) => {
-                event.preventDefault()
-                search(String(new FormData(event.currentTarget).get('q') ?? '').trim())
-              }}
-            >
-              <IconSearch aria-hidden size={18} className="ml-2 shrink-0 text-text-3" />
-              <input
-                name="q"
-                type="search"
-                maxLength={100}
-                aria-label="Tìm sản phẩm hoặc người bán"
-                placeholder="Áo thun, nồi chiên, Shop Minh Anh…"
-                className="min-w-0 flex-1 bg-transparent py-1.5 text-body text-text outline-none placeholder:text-text-3"
-              />
-              <Button type="submit" variant="dark" size="m">
-                Tìm kiếm
-              </Button>
-            </form>
+            <ProductSearchBox
+              fetchSuggestions={fetchSuggestions}
+              onSubmitSearch={search}
+              className="mt-1 w-full max-w-[560px]"
+              renderForm={({ inputProps, onSubmit }) => (
+                <form
+                  role="search"
+                  className="flex w-full items-center gap-2 rounded-lg bg-white p-1.5 shadow-[0_2px_10px_rgba(24,24,27,0.06)] transition focus-within:ring-2 focus-within:ring-text/25"
+                  onSubmit={onSubmit}
+                >
+                  <IconSearch aria-hidden size={18} className="ml-2 shrink-0 text-text-3" />
+                  <input
+                    {...inputProps}
+                    placeholder="Áo thun, nồi chiên, Shop Minh Anh…"
+                    className="min-w-0 flex-1 bg-transparent py-1.5 text-body text-text outline-none placeholder:text-text-3"
+                  />
+                  <Button type="submit" variant="dark" size="m">
+                    Tìm kiếm
+                  </Button>
+                </form>
+              )}
+            />
           </div>
 
           {spotlight.length === 2 && (

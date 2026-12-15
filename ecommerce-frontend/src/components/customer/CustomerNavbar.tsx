@@ -1,12 +1,17 @@
 import { IconBell, IconFileText, IconLogout, IconSearch, IconShoppingBag, IconUser } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { buttonClasses } from '../ui/button-styles'
 import AppLink from '../ui/AppLink'
 import Avatar from '../ui/Avatar'
+import { buildAuthHref, clearPendingProductAction } from '../../utils/authRedirect'
 import { cn } from '../../utils/cn'
 import { initials } from '../../utils/format'
 import { useCustomerLinks } from './links'
+import {
+  ProductSearchBox,
+  type SearchSuggestionFetcher,
+} from './ProductSearchSuggest'
 
 /** Signed-in customer shown in the navbar; null = guest (Navbar/Guest). */
 export type NavbarUser = {
@@ -23,6 +28,10 @@ export type CustomerNavbarProps = {
   searchQuery?: string
   /** Defaults to navigating to the search page. */
   onSearch?: (q: string) => void
+  /** Optional live search suggestion fetcher (returns matching products + total). */
+  fetchSuggestions?: SearchSuggestionFetcher
+  /** Optional custom notifications trigger/dropdown (overrides the default link badge). */
+  notificationsSlot?: ReactNode
   onLogout?: () => void
 }
 
@@ -35,12 +44,17 @@ export default function CustomerNavbar({
   cartCount = 0,
   searchQuery,
   onSearch,
+  fetchSuggestions,
+  notificationsSlot,
   onLogout,
 }: CustomerNavbarProps) {
   const links = useCustomerLinks()
-  const navigate = useNavigate()
+  const location = useLocation()
   const [params] = useSearchParams()
   const query = searchQuery ?? params.get('q') ?? ''
+  const currentPath = location.pathname + location.search
+  const loginHref = buildAuthHref(links.login, currentPath, 'customer')
+  const registerHref = buildAuthHref(links.register, currentPath, 'customer')
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
@@ -59,30 +73,12 @@ export default function CustomerNavbar({
             <span>sàn.</span>
           </AppLink>
 
-          <form
-            role="search"
-            className="min-w-0 flex-1"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const q = String(new FormData(event.currentTarget).get('q') ?? '').trim()
-              if (onSearch) onSearch(q)
-              else navigate(links.search({ q }))
-            }}
-          >
-            <label className="flex h-[36px] items-center gap-2 rounded-full bg-soft px-3.5 transition-colors duration-200 focus-within:bg-surface focus-within:ring-1 focus-within:ring-text/20">
-              <IconSearch aria-hidden size={16} className="shrink-0 text-text-3" />
-              <input
-                key={query}
-                name="q"
-                type="search"
-                defaultValue={query}
-                maxLength={100}
-                aria-label="Tìm sản phẩm hoặc người bán"
-                placeholder="Tìm sản phẩm hoặc người bán…"
-                className="min-w-0 flex-1 bg-transparent text-small text-text outline-none placeholder:text-text-3"
-              />
-            </label>
-          </form>
+          <NavbarSearch
+            key={query}
+            initialQuery={query}
+            onSearch={onSearch}
+            fetchSuggestions={fetchSuggestions}
+          />
 
           <div className={cn('flex shrink-0 items-center', user ? 'gap-4' : 'gap-2.5 sm:gap-3.5')}>
             <nav aria-label="Khám phá" className="hidden shrink-0 items-center gap-4 text-small font-medium text-text-2 md:flex">
@@ -104,17 +100,29 @@ export default function CustomerNavbar({
 
             {user ? (
               <>
-                <BadgeLink href={links.notifications} label="Thông báo" count={unreadCount} icon={<IconBell size={20} />} />
+                {notificationsSlot ?? (
+                  <BadgeLink href={links.notifications} label="Thông báo" count={unreadCount} icon={<IconBell size={20} />} />
+                )}
                 <BadgeLink href={links.cart} label="Giỏ hàng" count={cartCount} icon={<IconShoppingBag size={20} />} />
                 <AccountMenu user={user} onLogout={onLogout} />
               </>
             ) : (
               <>
-                <BadgeLink href={links.login} label="Giỏ hàng" count={0} icon={<IconShoppingBag size={20} />} />
-                <AppLink href={links.login} className={buttonClasses({ variant: 'secondary', size: 's' })}>
+                <BadgeLink href={links.cart} label="Giỏ hàng" count={0} icon={<IconShoppingBag size={20} />} />
+                <AppLink
+                  href={loginHref}
+                  state={{ from: currentPath }}
+                  onClick={() => clearPendingProductAction()}
+                  className={buttonClasses({ variant: 'secondary', size: 's' })}
+                >
                   Đăng nhập
                 </AppLink>
-                <AppLink href={links.register} className={cn(buttonClasses({ size: 's' }), 'max-sm:hidden')}>
+                <AppLink
+                  href={registerHref}
+                  state={{ from: currentPath }}
+                  onClick={() => clearPendingProductAction()}
+                  className={cn(buttonClasses({ size: 's' }), 'max-sm:hidden')}
+                >
                   Đăng ký
                 </AppLink>
               </>
@@ -122,6 +130,40 @@ export default function CustomerNavbar({
           </div>
       </div>
     </header>
+  )
+}
+
+function NavbarSearch({
+  initialQuery,
+  onSearch,
+  fetchSuggestions,
+}: {
+  initialQuery: string
+  onSearch?: (q: string) => void
+  fetchSuggestions?: SearchSuggestionFetcher
+}) {
+  const links = useCustomerLinks()
+  const navigate = useNavigate()
+
+  return (
+    <ProductSearchBox
+      initialQuery={initialQuery}
+      fetchSuggestions={fetchSuggestions}
+      onSubmitSearch={(q) => (onSearch ? onSearch(q) : navigate(links.search({ q })))}
+      className="min-w-0 flex-1"
+      renderForm={({ inputProps, onSubmit }) => (
+        <form role="search" onSubmit={onSubmit}>
+          <label className="flex h-[36px] items-center gap-2 rounded-full bg-soft px-3.5 transition-colors duration-200 focus-within:bg-surface focus-within:ring-1 focus-within:ring-text/20">
+            <IconSearch aria-hidden size={16} className="shrink-0 text-text-3" />
+            <input
+              {...inputProps}
+              placeholder="Tìm sản phẩm hoặc người bán…"
+              className="min-w-0 flex-1 bg-transparent text-small text-text outline-none placeholder:text-text-3"
+            />
+          </label>
+        </form>
+      )}
+    />
   )
 }
 
