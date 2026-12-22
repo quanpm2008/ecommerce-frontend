@@ -214,12 +214,7 @@ export default function AdminDashboardPage() {
         <BannerPattern variant="soft" className="absolute inset-y-0 right-0 h-full w-[380px]" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-h1 text-text">Tổng quan</h1>
-              <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-                Giả lập — không phát sinh tiền thật
-              </Tag>
-            </div>
+            <h1 className="text-h1 text-text">Tổng quan</h1>
             <p className="text-body text-text-2">Theo dõi dòng tiền toàn sàn, tiến độ đơn hàng và các mục cần xử lý.</p>
           </div>
 

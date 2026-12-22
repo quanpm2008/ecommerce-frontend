@@ -4,7 +4,6 @@ import {
   IconCash,
   IconCircleCheck,
   IconHourglass,
-  IconRefresh,
   IconWallet,
 } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -113,12 +112,7 @@ export function SellerRevenuePage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-h1 text-text">Doanh thu</h1>
-          <Tag tone="sim" icon={<IconRefresh size={13} />}>
-            Giả lập — không phát sinh tiền thật
-          </Tag>
-        </div>
+        <h1 className="text-h1 text-text">Doanh thu</h1>
 
         <div className="flex items-center gap-2">
           <input
@@ -318,9 +312,6 @@ export function SellerWalletPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-h1 text-text">Ví &amp; rút tiền</h1>
-        <Tag tone="sim" icon={<IconRefresh size={13} />}>
-          Giả lập — không phát sinh tiền thật
-        </Tag>
       </div>
 
       {wallet.isError ? (
@@ -619,12 +610,6 @@ function WithdrawSuccessModal({
             <dt className="text-text-3">Biên nhận</dt>
             <dd className="text-text">Đã gửi vào Thông báo</dd>
           </dl>
-
-          <div className="flex justify-center">
-            <Tag tone="sim" icon={<IconRefresh size={13} />}>
-              Giả lập — không phát sinh tiền thật
-            </Tag>
-          </div>
 
           <Button block onClick={onClose}>
             Đóng

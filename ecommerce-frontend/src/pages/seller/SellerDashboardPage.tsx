@@ -7,7 +7,6 @@ import {
   IconHourglass,
   IconPackage,
   IconReceipt,
-  IconRefresh,
   IconWallet,
   IconX,
 } from '@tabler/icons-react'
@@ -15,7 +14,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BannerPattern } from '../../components/ui/GeometricArt'
-import Tag from '../../components/ui/Tag'
 import * as catalogApi from '../../services/api/catalog'
 import * as financeApi from '../../services/api/finance'
 import * as ordersApi from '../../services/api/orders'
@@ -161,12 +159,7 @@ export default function SellerDashboardPage() {
       {/* Số liệu tháng */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-h3 text-text">Số liệu {month.label}</h2>
-            <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-              Giả lập — không phát sinh tiền thật
-            </Tag>
-          </div>
+          <h2 className="text-h3 text-text">Số liệu {month.label}</h2>
           <Link
             to="/seller/wallet"
             className="inline-flex items-center gap-1 text-small font-medium text-accent hover:text-accent-dark"

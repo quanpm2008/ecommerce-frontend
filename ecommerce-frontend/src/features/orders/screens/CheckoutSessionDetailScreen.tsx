@@ -7,7 +7,6 @@ import {
   IconClock,
   IconHourglass,
   IconMapPin,
-  IconRefresh,
   IconStar,
 } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
@@ -140,11 +139,6 @@ export default function CheckoutSessionDetailScreen({
             <p className="text-small text-text-2">
               Hàng đang được giữ cho bạn. Hãy thanh toán trước khi hết thời gian giữ hàng.
             </p>
-            <div className="pt-0.5">
-              <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-                Giả lập — không phát sinh tiền thật
-              </Tag>
-            </div>
           </div>
 
           <div className="flex flex-col items-start gap-3 md:items-end">
@@ -176,9 +170,6 @@ export default function CheckoutSessionDetailScreen({
                 {sessionData.paidAt ? ` · Thanh toán thành công ${formatDateTime(sessionData.paidAt)}` : ''}
               </p>
             </div>
-            <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-              Giả lập — không phát sinh tiền thật
-            </Tag>
           </div>
 
           <div className="flex flex-col justify-between gap-4 border-t border-line pt-4 sm:flex-row sm:items-end">

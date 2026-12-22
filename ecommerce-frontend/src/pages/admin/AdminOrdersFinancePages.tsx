@@ -5,7 +5,6 @@ import {
   IconClipboardCheck,
   IconPhoto,
   IconReceipt,
-  IconRefresh,
   IconSearch,
 } from '@tabler/icons-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -294,12 +293,7 @@ export function AdminOrdersFinancePage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-h1 text-text">Đơn &amp; khoản tiền</h1>
-          <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-            Giả lập — không phát sinh tiền thật
-          </Tag>
-        </div>
+        <h1 className="text-h1 text-text">Đơn &amp; khoản tiền</h1>
         <p className="text-body text-text-2">
           Theo dõi các sự cố thanh toán, hoàn tiền, đối soát ví và toàn bộ đơn hàng trên sàn.
         </p>
@@ -1210,9 +1204,6 @@ export function AdminOrderDetailPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-h1 text-text">Đơn {shortOrderCode(order.orderId)}</h1>
           <Tag tone={orderStatusMeta.tone}>{orderStatusMeta.label}</Tag>
-          <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-            Giả lập — không phát sinh tiền thật
-          </Tag>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-text-2">
           <span>
