@@ -45,7 +45,9 @@ export default function Pagination({
             onClick={() => onPageChange(item)}
             className={cn(
               'flex size-8 items-center justify-center rounded-lg text-small font-medium tabular-nums transition-colors',
-              item === page ? 'bg-[#1d1d1f] text-white' : 'text-text-2 hover:bg-soft hover:text-text',
+              item === page
+                ? 'bg-[#1d1d1f] text-white dark:bg-[#f4f4f6] dark:text-[#18181b]'
+                : 'text-text-2 hover:bg-soft hover:text-text',
             )}
           >
             {item}

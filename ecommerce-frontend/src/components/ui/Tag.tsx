@@ -16,7 +16,7 @@ const toneClasses: Record<TagTone, string> = {
   info: 'bg-info-soft text-info',
   outline: 'border border-line-strong bg-surface text-text-2',
   sim: 'gap-1.5 border border-dashed border-placeholder bg-soft text-text-2',
-  hero: 'bg-hero text-text font-semibold',
+  hero: 'bg-hero text-[#18181b] font-semibold',
 }
 
 export default function Tag({

@@ -903,7 +903,7 @@ function MediaPickerGrid({
             </div>
           )}
           {idx === 0 && (
-            <span className="absolute left-1.5 top-1.5 rounded-full bg-text px-2 py-0.5 text-[10px] font-medium text-white">
+            <span className="absolute left-1.5 top-1.5 rounded-full bg-[#18181b]/85 px-2 py-0.5 text-[10px] font-medium text-white">
               Ảnh bìa
             </span>
           )}
@@ -911,7 +911,7 @@ function MediaPickerGrid({
             type="button"
             aria-label="Xóa tệp"
             onClick={() => onRemove(idx)}
-            className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-text/80 text-white"
+            className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-[#18181b]/85 text-white"
           >
             <IconX size={12} />
           </button>

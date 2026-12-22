@@ -58,7 +58,7 @@ export default function SellerSearchScreen({
             </div>
           </div>
 
-          <div className="hidden items-center gap-3 rounded-xl border border-[var(--color-hero-border)] bg-white/85 px-3.5 py-2 md:flex">
+          <div className="hidden items-center gap-3 rounded-xl border border-[var(--color-hero-border)] bg-surface/90 px-3.5 py-2 md:flex">
             {sellers.length > 0 && (
               <div className="flex -space-x-2">
                 {sellers.slice(0, 4).map((seller) => (
@@ -68,7 +68,7 @@ export default function SellerSearchScreen({
                     initials={shopInitials(seller.sellerName)}
                     imageUrl={seller.logoUrl}
                     tone={toneFor(seller.sellerId)}
-                    className="ring-2 ring-white"
+                    className="ring-2 ring-surface"
                   />
                 ))}
               </div>

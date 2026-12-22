@@ -1,5 +1,6 @@
 import {
   IconArrowRight,
+  IconBabyCarriage,
   IconBallFootball,
   IconBook,
   IconBuildingStore,
@@ -8,6 +9,7 @@ import {
   IconDeviceLaptop,
   IconDeviceMobile,
   IconHeadphones,
+  IconHeartbeat,
   IconHome,
   IconPuzzle,
   IconSearch,
@@ -33,6 +35,7 @@ import { BannerPattern } from '../../../components/ui/GeometricArt'
 import Pagination from '../../../components/ui/Pagination'
 import type { Category, ProductCard } from '../../../types'
 import { formatRating, formatVnd } from '../../../utils/format'
+import ProductCarousel from '../components/ProductCarousel'
 import ProductGrid from '../components/ProductGrid'
 import ProductImage from '../components/ProductImage'
 import { SellerTile } from '../components/SellerCards'
@@ -43,6 +46,15 @@ export type HomeScreenProps = ListStatus & {
   categories: Category[]
   /** GET /products?sort=createdAt,desc&page= — "Mới lên kệ". */
   products: ProductCard[]
+  /** GET /products?sort=soldCount,desc&size=10 — "Bán chạy". */
+  bestSellingProducts?: ProductCard[]
+  bestSellingLoading?: boolean
+  /** GET /products?sort=ratingAverage,desc&size=10 — "Được đánh giá cao". */
+  topRatedProducts?: ProductCard[]
+  topRatedLoading?: boolean
+  /** LocalStorage-backed recently viewed products (auto-hidden when empty). */
+  recentlyViewed?: ProductCard[]
+  onClearRecentlyViewed?: () => void
   page: number
   totalPages: number
   onPageChange: (page: number) => void
@@ -61,9 +73,13 @@ function categoryIcon(name: string): ReactNode {
   if (n.includes('thời trang') || n.includes('quần áo')) return <IconShirt aria-hidden size={22} stroke={1.7} />
   if (n.includes('điện thoại')) return <IconDeviceMobile aria-hidden size={22} stroke={1.7} />
   if (n.includes('máy tính') || n.includes('laptop')) return <IconDeviceLaptop aria-hidden size={22} stroke={1.7} />
+  if (n.includes('mẹ') || n.includes('bé')) return <IconBabyCarriage aria-hidden size={22} stroke={1.7} />
   if (n.includes('gia dụng') || n.includes('nhà cửa')) return <IconHome aria-hidden size={22} stroke={1.7} />
+  if (n.includes('sắc đẹp') || n.includes('mỹ phẩm') || n.includes('làm đẹp') || n.includes('chăm sóc')) {
+    return <IconSparkles aria-hidden size={22} stroke={1.7} />
+  }
+  if (n.includes('sức khỏe')) return <IconHeartbeat aria-hidden size={22} stroke={1.7} />
   if (n.includes('sách')) return <IconBook aria-hidden size={22} stroke={1.7} />
-  if (n.includes('mỹ phẩm') || n.includes('làm đẹp')) return <IconSparkles aria-hidden size={22} stroke={1.7} />
   if (n.includes('thể thao')) return <IconBallFootball aria-hidden size={22} stroke={1.7} />
   if (n.includes('đồ chơi')) return <IconPuzzle aria-hidden size={22} stroke={1.7} />
   if (n.includes('thực phẩm')) return <IconToolsKitchen2 aria-hidden size={22} stroke={1.7} />
@@ -78,6 +94,12 @@ function categoryIcon(name: string): ReactNode {
 export default function HomeScreen({
   categories,
   products,
+  bestSellingProducts = [],
+  bestSellingLoading = false,
+  topRatedProducts = [],
+  topRatedLoading = false,
+  recentlyViewed = [],
+  onClearRecentlyViewed,
   page,
   totalPages,
   onPageChange,
@@ -92,12 +114,22 @@ export default function HomeScreen({
   const links = useCustomerLinks()
   const navigate = useNavigate()
   const search = (q: string) => (onSearch ? onSearch(q) : navigate(links.search({ q })))
-  const spotlight = !loading && products.length >= 2 ? products.slice(0, 2) : []
+
+  // Prefer in-stock best-selling & top-rated items for the hero spotlight so it doesn't duplicate "Mới lên kệ".
+  const spotlightPool: ProductCard[] = []
+  const seenSpotlight = new Set<string>()
+  for (const item of [...bestSellingProducts, ...topRatedProducts, ...products]) {
+    if (item.stockStatus === 'OUT_OF_STOCK' || seenSpotlight.has(item.productId)) continue
+    seenSpotlight.add(item.productId)
+    spotlightPool.push(item)
+    if (spotlightPool.length === 2) break
+  }
+  const spotlight = !loading && spotlightPool.length === 2 ? spotlightPool : []
 
   return (
     <div className="flex flex-col">
       {/* Full-bleed Soft Pastel Lime Hero */}
-      <section className="relative z-20 w-full border-b border-[var(--color-hero-border)] bg-[var(--color-hero)] py-6 md:py-7">
+      <section className="relative z-20 w-full border-b border-[var(--color-hero-border)] bg-[var(--color-hero)] py-6 dark:bg-[#191f12] md:py-7">
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <BannerPattern variant="hero" className="absolute inset-y-0 right-0 h-full w-[480px] opacity-85" />
         </div>
@@ -116,7 +148,7 @@ export default function HomeScreen({
               renderForm={({ inputProps, onSubmit }) => (
                 <form
                   role="search"
-                  className="flex w-full items-center gap-2 rounded-lg bg-white p-1.5 shadow-[0_2px_10px_rgba(24,24,27,0.06)] transition focus-within:ring-2 focus-within:ring-text/25"
+                  className="flex w-full items-center gap-2 rounded-lg bg-surface p-1.5 shadow-[0_2px_10px_rgba(24,24,27,0.06)] transition focus-within:ring-2 focus-within:ring-text/25 dark:border dark:border-line"
                   onSubmit={onSubmit}
                 >
                   <IconSearch aria-hidden size={18} className="ml-2 shrink-0 text-text-3" />
@@ -141,7 +173,7 @@ export default function HomeScreen({
                   <AppLink
                     key={item.productId}
                     href={links.product(item.productId)}
-                    className="group flex min-w-0 flex-col rounded-xl bg-white p-2 shadow-[0_6px_20px_rgba(24,24,27,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(24,24,27,0.12)]"
+                    className="group flex min-w-0 flex-col rounded-xl bg-surface p-2 shadow-[0_6px_20px_rgba(24,24,27,0.08)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(24,24,27,0.12)] dark:border dark:border-line"
                   >
                     <ProductImage
                       src={item.coverImageUrl}
@@ -193,8 +225,8 @@ export default function HomeScreen({
             </AppLink>
           </div>
           {categories.length > 0 ? (
-            <nav aria-label="Danh mục" className="grid grid-cols-4 gap-2.5 md:grid-cols-8">
-              {categories.slice(0, 8).map((category) => (
+            <nav aria-label="Danh mục" className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {categories.map((category) => (
                 <AppLink
                   key={category.categoryId}
                   href={links.search({ categoryId: category.categoryId })}
@@ -210,8 +242,8 @@ export default function HomeScreen({
               ))}
             </nav>
           ) : loading ? (
-            <div aria-busy className="grid grid-cols-4 gap-2.5 md:grid-cols-8">
-              {Array.from({ length: 8 }, (_, i) => (
+            <div aria-busy className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              {Array.from({ length: 10 }, (_, i) => (
                 <div key={i} aria-hidden className="flex animate-pulse flex-col items-center gap-1.5">
                   <div className="h-12 w-full rounded-xl border border-line bg-surface" />
                   <div className="h-3 w-14 rounded bg-soft" />
@@ -224,6 +256,71 @@ export default function HomeScreen({
             </p>
           )}
         </section>
+
+        {page === 1 && recentlyViewed.length > 0 && (
+          <section aria-labelledby="home-recent" className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-2.5 border-t border-line pt-6">
+              <h2 id="home-recent" className="text-h2 text-text">
+                Đã xem gần đây
+              </h2>
+              <span className="hidden text-small text-text-3 sm:inline">Lưu trên thiết bị này</span>
+              {onClearRecentlyViewed && (
+                <button
+                  type="button"
+                  onClick={onClearRecentlyViewed}
+                  className="ml-auto shrink-0 text-small font-medium text-text-3 transition-colors hover:text-text"
+                >
+                  Xóa lịch sử
+                </button>
+              )}
+            </div>
+            <ProductGrid
+              columns={5}
+              products={recentlyViewed.slice(0, 5)}
+              placeholderFor={placeholderFor}
+            />
+          </section>
+        )}
+
+        {page === 1 && (bestSellingLoading || bestSellingProducts.length > 0) && (
+          <section aria-labelledby="home-best-selling" className="flex flex-col gap-4">
+            <SectionHeader
+              id="home-best-selling"
+              title="Bán chạy"
+              hint="Theo số lượng đã mua thực tế"
+            />
+            <ProductCarousel
+              ariaLabel="Sản phẩm bán chạy"
+              products={bestSellingProducts.slice(0, 10)}
+              loading={bestSellingLoading}
+              skeletonCount={5}
+              seeAllHref={links.search({ sort: 'soldCount,desc', minSoldCount: 1 })}
+              seeAllTitle="Xem tất cả"
+              seeAllSubtitle="Toàn bộ sản phẩm bán chạy"
+              placeholderFor={placeholderFor}
+            />
+          </section>
+        )}
+
+        {page === 1 && (topRatedLoading || topRatedProducts.length > 0) && (
+          <section aria-labelledby="home-top-rated" className="flex flex-col gap-4">
+            <SectionHeader
+              id="home-top-rated"
+              title="Được đánh giá cao"
+              hint="Từ đánh giá thực tế của người mua"
+            />
+            <ProductCarousel
+              ariaLabel="Sản phẩm được đánh giá cao"
+              products={topRatedProducts.slice(0, 10)}
+              loading={topRatedLoading}
+              skeletonCount={5}
+              seeAllHref={links.search({ sort: 'ratingAverage,desc', minRating: 4 })}
+              seeAllTitle="Xem tất cả"
+              seeAllSubtitle="Toàn bộ sản phẩm đánh giá cao"
+              placeholderFor={placeholderFor}
+            />
+          </section>
+        )}
 
         {/* New arrivals — 5 products per row */}
         <section aria-labelledby="home-new" className="flex flex-col gap-4">
@@ -270,11 +367,11 @@ export default function HomeScreen({
         {/* Compact Mid-Page Seller Channel CTA Banner */}
         <section
           aria-label="Mở gian hàng trên sàn"
-          className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-2xl bg-[#18181b] px-6 py-5 text-white sm:flex-row sm:items-center sm:px-7"
+          className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-2xl bg-[#18181b] px-6 py-5 text-white dark:border dark:border-line dark:bg-[#202026] sm:flex-row sm:items-center sm:px-7"
         >
           <BannerPattern variant="dark" className="absolute inset-y-0 right-0 h-full w-[380px]" />
           <div className="relative flex items-start gap-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-hero)] text-text">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-hero)] text-[#18181b]">
               <IconBuildingStore aria-hidden size={20} stroke={1.8} />
             </span>
             <div>
@@ -316,7 +413,7 @@ export default function HomeScreen({
 function TrustItem({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-hero)] text-text">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-hero)] text-[#18181b]">
         {icon}
       </span>
       <div className="min-w-0">
@@ -336,7 +433,7 @@ function SectionHeader({
   id: string
   title: string
   hint?: string
-  link: { href: string; label: string }
+  link?: { href: string; label: string }
 }) {
   return (
     <div className="flex items-baseline gap-2.5 border-t border-line pt-6">
@@ -344,13 +441,15 @@ function SectionHeader({
         {title}
       </h2>
       {hint && <span className="hidden text-small text-text-3 sm:inline">{hint}</span>}
-      <AppLink
-        href={link.href}
-        className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-small font-medium text-accent transition-colors duration-200 hover:text-accent-dark"
-      >
-        {link.label}
-        <IconArrowRight aria-hidden size={15} />
-      </AppLink>
+      {link && (
+        <AppLink
+          href={link.href}
+          className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-small font-medium text-accent transition-colors duration-200 hover:text-accent-dark"
+        >
+          {link.label}
+          <IconArrowRight aria-hidden size={15} />
+        </AppLink>
+      )}
     </div>
   )
 }

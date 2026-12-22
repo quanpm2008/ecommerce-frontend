@@ -156,8 +156,8 @@ function Checkout({
               </>
             )}
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 lg:flex">
-            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-text">
+          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-surface/90 px-3 py-1 text-caption font-medium text-text-2 lg:flex">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-[#18181b]">
               <IconShieldCheck aria-hidden size={13} />
             </span>
             <span>Bảo vệ đơn hàng 7 ngày · Tự hoàn tiền nếu trễ hạn</span>
@@ -292,7 +292,7 @@ function Checkout({
           {preview.shippingFeeVnd === 0 ? (
             <p className="flex items-center justify-between gap-3 text-body text-text-2">
               <span>Phí vận chuyển</span>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-[#18181b]">
                 Miễn phí
               </span>
             </p>
@@ -401,7 +401,7 @@ function Steps() {
       </li>
       <li aria-hidden className="h-px w-12 bg-line" />
       <li aria-current="step" className="flex items-center gap-2 font-medium text-text">
-        <span className="flex size-6 items-center justify-center rounded-full bg-text text-caption text-white">2</span>
+        <span className="flex size-6 items-center justify-center rounded-full bg-text text-caption text-surface">2</span>
         Xác nhận đơn
       </li>
       <li aria-hidden className="h-px w-12 bg-line" />

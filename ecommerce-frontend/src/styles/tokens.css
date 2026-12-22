@@ -109,3 +109,52 @@
     }
   }
 }
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Background & surfaces */
+  --color-bg: #0f0f12;
+  --color-surface: #18181c;
+  --color-soft: #222228;
+  --color-soft-2: #2c2c34;
+  --color-line: #2a2a32;
+  --color-line-strong: #3c3c47;
+
+  /* Text */
+  --color-text: #f4f4f6;
+  --color-text-2: #b8b8c4;
+  --color-text-3: #8e8e9c;
+  --color-placeholder: #6e6e7c;
+
+  /* Brand signature (Soft Pastel Lime tuned for dark mode) */
+  --color-hero: #d6ec72;
+  --color-hero-soft: #1d2214;
+  --color-hero-border: #333e1f;
+
+  /* Accent (Brighter Teal for WCAG contrast on dark surfaces) */
+  --color-accent: #2dd4bf;
+  --color-accent-dark: #5eead4;
+  --color-accent-soft: #112a27;
+
+  /* Semantic success */
+  --color-success: #4ade80;
+  --color-success-soft: #12261a;
+
+  /* Status */
+  --color-warn: #fbbf24;
+  --color-warn-soft: #292111;
+  --color-danger: #f87171;
+  --color-danger-soft: #2b1517;
+  --color-info: #60a5fa;
+  --color-info-soft: #132036;
+  --color-star: #fbbf24;
+
+  /* Elevation */
+  --drop-shadow-card: 0 12px 28px rgb(0 0 0 / 0.45);
+  --drop-shadow-float: 0 6px 18px rgb(0 0 0 / 0.35);
+}

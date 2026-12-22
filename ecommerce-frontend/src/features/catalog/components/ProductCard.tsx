@@ -28,7 +28,7 @@ export default function ProductCard({
     <AppLink
       href={links.product(product.productId)}
       className={cn(
-        'group flex min-w-0 flex-col rounded-xl border border-line bg-surface p-2 transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c8d2] hover:shadow-[0_4px_14px_rgba(24,24,27,0.06)]',
+        'group flex min-w-0 flex-col rounded-xl border border-line bg-surface p-2 transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_4px_14px_rgba(24,24,27,0.06)]',
         className,
       )}
     >
@@ -58,6 +58,14 @@ export default function ProductCard({
                 <span className="sr-only">Đánh giá </span>
                 {formatRating(product.ratingAverage)}
               </span>
+              <span aria-hidden className="shrink-0">
+                ·
+              </span>
+            </>
+          )}
+          {(product.soldCount ?? 0) > 0 && (
+            <>
+              <span className="shrink-0 tabular-nums text-text-2">Đã bán {product.soldCount}</span>
               <span aria-hidden className="shrink-0">
                 ·
               </span>

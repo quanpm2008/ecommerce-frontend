@@ -99,7 +99,7 @@ export default function FloatingProducts({ layout = 'default' }: { layout?: 'def
       {Object.entries(chips).map(([key, place], index) => (
         <Floating key={key} place={place} index={index}>
           <div
-            className="whitespace-nowrap rounded-full border border-[var(--color-hero-border)] bg-[var(--color-hero)] px-3.5 py-1.5 text-small font-medium text-text shadow-[0_2px_8px_rgba(24,24,27,0.05)]"
+            className="whitespace-nowrap rounded-full border border-[var(--color-hero-border)] bg-[var(--color-hero)] px-3.5 py-1.5 text-small font-medium text-[#18181b] shadow-[0_2px_8px_rgba(24,24,27,0.05)]"
             style={{ rotate: `${CHIPS[key].rotate}deg`, opacity: CHIPS[key].opacity }}
           >
             {CHIPS[key].label}

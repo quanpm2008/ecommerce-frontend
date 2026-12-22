@@ -2,7 +2,19 @@ import { IconCreditCard, IconExternalLink, IconRefresh } from '@tabler/icons-rea
 import Button from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
 import Tag from '../../../components/ui/Tag'
+import { useTheme, type Theme } from '../../../services/theme'
 import { formatVnd } from '../../../utils/format'
+
+function withThemeParam(rawUrl: string, theme: Theme): string {
+  try {
+    const url = new URL(rawUrl, window.location.origin)
+    url.searchParams.set('theme', theme)
+    return url.toString()
+  } catch {
+    const sep = rawUrl.includes('?') ? '&' : '?'
+    return `${rawUrl}${sep}theme=${theme}`
+  }
+}
 
 /**
  * II.P1 Popup xác nhận thanh toán · UC-B05.
@@ -25,6 +37,8 @@ export default function PaymentConfirmModal({
   paymentUrl?: string | null
   onClose: () => void
 }) {
+  const { theme } = useTheme()
+
   return (
     <Modal open={open} onClose={onClose} title="Xác nhận thanh toán" maxWidth="max-w-[520px]">
       <div className="flex flex-col gap-5">
@@ -66,7 +80,7 @@ export default function PaymentConfirmModal({
             <Button
               icon={<IconExternalLink size={17} />}
               onClick={() => {
-                window.location.href = paymentUrl
+                window.location.href = withThemeParam(paymentUrl, theme)
               }}
             >
               Xác nhận thanh toán

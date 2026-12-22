@@ -8,7 +8,7 @@ export default function CustomerFooter() {
   const linkClass = 'whitespace-nowrap transition-colors hover:text-text'
 
   return (
-    <footer className="border-t border-line bg-[#f7f7f9] py-5">
+    <footer className="border-t border-line bg-bg py-5">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2.5 px-4 text-small text-text-3 sm:px-6 md:flex-row md:items-center md:gap-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
           <span className="whitespace-nowrap">

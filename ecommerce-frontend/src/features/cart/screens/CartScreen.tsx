@@ -150,8 +150,8 @@ function CartContent({
               {productCount} sản phẩm từ {sellerCount} người bán
             </p>
           </div>
-          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 md:flex">
-            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-text">
+          <div className="hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-surface/90 px-3 py-1 text-caption font-medium text-text-2 md:flex">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[var(--color-hero)] text-[#18181b]">
               <IconShieldCheck aria-hidden size={13} />
             </span>
             <span>Miễn phí vận chuyển · Tự hoàn tiền nếu giao trễ 7 ngày</span>
@@ -209,7 +209,7 @@ function CartContent({
           <SummaryRow label={`Tạm tính (${selected.length} sản phẩm)`} value={formatVnd(total)} />
           <p className="flex items-center justify-between gap-3 text-body text-text-2">
             <span>Phí vận chuyển</span>
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-[#18181b]">
               Miễn phí
             </span>
           </p>
@@ -263,7 +263,7 @@ function GroupCard({
 
   return (
     <section aria-label={group.seller.sellerName} className="overflow-hidden rounded-card border border-line bg-surface">
-      <div className="flex items-center gap-3 bg-[#fafcf3] px-4 py-3.5 sm:px-6">
+      <div className="flex items-center gap-3 bg-[var(--color-hero-soft)] px-4 py-3.5 sm:px-6">
         <Checkbox
           aria-label={`Chọn tất cả của ${group.seller.sellerName}`}
           checked={allPicked}

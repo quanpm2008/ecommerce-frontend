@@ -10,6 +10,11 @@ import { createContext, useContext, type ReactNode } from 'react'
 export type SearchParams = {
   q?: string
   categoryId?: string
+  sort?: string
+  minPriceVnd?: number
+  maxPriceVnd?: number
+  minSoldCount?: number
+  minRating?: number
   /** II.2 products (default) or II.3 sellers. */
   tab?: 'products' | 'sellers'
 }
@@ -56,10 +61,15 @@ export const defaultCustomerLinks: CustomerLinks = {
   about: '/about',
   contact: '/contact',
   policy: '/policy',
-  search: ({ q, categoryId, tab }) => {
+  search: ({ q, categoryId, sort, minPriceVnd, maxPriceVnd, minSoldCount, minRating, tab }) => {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
     if (categoryId) params.set('categoryId', categoryId)
+    if (minPriceVnd !== undefined) params.set('minPriceVnd', String(minPriceVnd))
+    if (maxPriceVnd !== undefined) params.set('maxPriceVnd', String(maxPriceVnd))
+    if (minSoldCount !== undefined) params.set('minSoldCount', String(minSoldCount))
+    if (minRating !== undefined) params.set('minRating', String(minRating))
+    if (sort) params.set('sort', sort)
     if (tab && tab !== 'products') params.set('tab', tab)
     const query = params.toString()
     return query ? `/search?${query}` : '/search'

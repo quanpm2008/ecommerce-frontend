@@ -147,7 +147,7 @@ export default function ReviewModal({
                 type="button"
                 aria-label="Xóa tệp"
                 onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
-                className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-text/80 text-white"
+                className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-[#18181b]/85 text-white"
               >
                 <IconX size={12} />
               </button>

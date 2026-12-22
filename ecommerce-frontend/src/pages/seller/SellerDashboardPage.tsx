@@ -213,7 +213,7 @@ export default function SellerDashboardPage() {
             to="/seller/wallet"
             className="flex flex-col gap-3 rounded-card border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] p-5 transition-colors hover:border-accent/40"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--color-hero)] text-text">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--color-hero)] text-[#18181b]">
               <IconWallet aria-hidden size={18} />
             </span>
             <div>

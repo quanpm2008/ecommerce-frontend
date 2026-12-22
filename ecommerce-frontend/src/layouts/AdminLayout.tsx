@@ -15,6 +15,7 @@ import { Link, Outlet, useNavigate } from 'react-router'
 import Avatar from '../components/ui/Avatar'
 import SidebarItem from '../components/ui/SidebarItem'
 import Tag from '../components/ui/Tag'
+import ThemeToggle from '../components/ui/ThemeToggle'
 import NotificationDropdown from '../features/notifications/NotificationDropdown'
 import * as identityApi from '../services/api/identity'
 import * as notificationsApi from '../services/api/notifications'
@@ -97,6 +98,7 @@ export default function AdminLayout() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <NotificationDropdown audience="admin" unreadCount={unreadCount} variant="portal" />
 
           <div className="h-5 w-px bg-line" aria-hidden />
@@ -156,7 +158,7 @@ export default function AdminLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 bg-[#f7f7f9] p-6 lg:p-8">
+        <main className="min-w-0 flex-1 bg-bg p-6 lg:p-8">
           <div className="mx-auto flex max-w-[1160px] flex-col gap-6">
             <nav className="flex gap-2 overflow-x-auto pb-1 md:hidden" aria-label="Điều hướng nhanh">
               {ADMIN_NAV.map((item) => (

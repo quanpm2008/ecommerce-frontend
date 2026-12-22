@@ -69,3 +69,17 @@ export function notificationDestination(
   if (ref.type === 'CHECKOUT_SESSION' || ref.type === 'REFUND') return '/admin/orders?tab=issues'
   return null
 }
+
+export function notificationActionLabel(
+  audience: 'customer' | 'seller' | 'admin',
+  item: NotificationItem,
+): string {
+  const ref = item.reference
+  if (!ref) return 'Đi tới chi tiết'
+  if (ref.type === 'ORDER' || ref.type === 'CHECKOUT_SESSION') return 'Xem đơn hàng'
+  if (ref.type === 'PRODUCT') return audience === 'customer' ? 'Xem sản phẩm' : 'Xem quản lý sản phẩm'
+  if (ref.type === 'WITHDRAWAL') return 'Xem ví & rút tiền'
+  if (ref.type === 'SELLER') return 'Xem hồ sơ người bán'
+  if (ref.type === 'REFUND') return audience === 'customer' ? 'Xem đơn hàng' : 'Xem xử lý hoàn tiền'
+  return 'Đi tới chi tiết'
+}

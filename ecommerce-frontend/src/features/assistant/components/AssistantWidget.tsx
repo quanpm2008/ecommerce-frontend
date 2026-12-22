@@ -389,7 +389,7 @@ function AssistantWidgetSession({
           aria-expanded={false}
           aria-controls={dialogId}
           aria-label="Mở Trợ lý sàn."
-          className="fixed bottom-5 right-5 z-40 flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-white/10 bg-[#18181b] pl-2.5 pr-4 text-small font-semibold text-white drop-shadow-card transition duration-200 hover:-translate-y-0.5 hover:bg-[#27272a]"
+          className="fixed bottom-5 right-5 z-40 flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-white/10 bg-[#18181b] pl-2.5 pr-4 text-small font-semibold text-white drop-shadow-card transition duration-200 hover:-translate-y-0.5 hover:bg-[#27272a] dark:border-line-strong dark:bg-[#26262e] dark:hover:bg-[#32323c]"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-[var(--color-hero)] text-[#18181b]">
             <IconMessageChatbot aria-hidden size={17} stroke={2} />
@@ -686,7 +686,7 @@ function WelcomeView({
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] p-4">
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-hero)] text-text">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-hero)] text-[#18181b]">
             <IconSparkles size={18} />
           </span>
           <div className="min-w-0">
@@ -735,7 +735,7 @@ function MessageBubble({
   if (msg.role === 'USER') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[84%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-[#18181b] px-3.5 py-2.5 text-small leading-relaxed text-white">
+        <div className="max-w-[84%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-[#18181b] px-3.5 py-2.5 text-small leading-relaxed text-white dark:bg-[#2a2a34] dark:text-text">
           {msg.content}
         </div>
       </div>

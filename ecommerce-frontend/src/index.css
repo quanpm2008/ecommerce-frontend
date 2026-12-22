@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 @import './styles/tokens.css';
 
 @layer base {
@@ -7,7 +8,7 @@
   }
 
   body {
-    @apply m-0 min-w-80 bg-bg font-sans text-text antialiased selection:bg-hero selection:text-text;
+    @apply m-0 min-w-80 bg-bg font-sans text-text antialiased selection:bg-hero selection:text-[#18181b];
     caret-color: var(--color-text);
   }
 

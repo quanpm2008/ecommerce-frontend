@@ -16,6 +16,7 @@ import Alert from '../components/ui/Alert'
 import Avatar from '../components/ui/Avatar'
 import SidebarItem from '../components/ui/SidebarItem'
 import Tag from '../components/ui/Tag'
+import ThemeToggle from '../components/ui/ThemeToggle'
 import { AssistantWidget } from '../features/assistant'
 import NotificationDropdown from '../features/notifications/NotificationDropdown'
 import * as identityApi from '../services/api/identity'
@@ -87,6 +88,7 @@ export default function SellerLayout() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <NotificationDropdown audience="seller" unreadCount={unreadCount} variant="portal" />
 
           <div className="h-5 w-px bg-line" aria-hidden />
@@ -112,6 +114,8 @@ export default function SellerLayout() {
                 {sellerProfile?.sellerId && (
                   <Link
                     to={`/sellers/${sellerProfile.sellerId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setMenuOpen(false)}
                     className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-small text-text-2 hover:bg-soft hover:text-text"
                   >
@@ -166,7 +170,7 @@ export default function SellerLayout() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 bg-[#f7f7f9] p-5 sm:p-8">
+        <main className="min-w-0 flex-1 bg-bg p-5 sm:p-8">
           <div className="mx-auto flex max-w-[1040px] flex-col gap-6">
             {/* Mobile quick nav */}
             <nav className="flex gap-2 overflow-x-auto pb-1 md:hidden" aria-label="Điều hướng nhanh">

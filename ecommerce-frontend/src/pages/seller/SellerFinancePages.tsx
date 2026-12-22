@@ -19,6 +19,7 @@ import Pagination from '../../components/ui/Pagination'
 import Tag from '../../components/ui/Tag'
 import TextField from '../../components/ui/TextField'
 import { ListError } from '../../features/catalog/components/ProductGrid'
+import SellerRevenueCharts from '../../features/finance/SellerRevenueCharts'
 import { ApiError, newIdempotencyKey } from '../../services/api/client'
 import * as financeApi from '../../services/api/finance'
 import {
@@ -83,7 +84,7 @@ function withdrawDisabledText(reason?: string | null): string {
 /** III.5 Doanh thu · UC-D04 (Figma 12:704) */
 export function SellerRevenuePage() {
   const initial = defaultMonthDates()
-  const [tab, setTab] = useState<'summary' | 'orders'>('orders')
+  const [tab, setTab] = useState<'summary' | 'charts'>('summary')
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
   const [page, setPage] = useState(1)
@@ -97,6 +98,13 @@ export function SellerRevenuePage() {
   const settlements = useQuery({
     queryKey: ['seller', 'settlements', { from, to, page }],
     queryFn: () => financeApi.listSellerSettlements({ from, to, page, size: 15 }),
+  })
+
+  const chartSettlements = useQuery({
+    queryKey: ['seller', 'settlements', 'charts', { from, to }],
+    queryFn: () => financeApi.listSellerSettlements({ from, to, page: 1, size: 100 }),
+    enabled: tab === 'charts',
+    staleTime: 30_000,
   })
 
   const summary = settlements.data?.summary
@@ -140,7 +148,7 @@ export function SellerRevenuePage() {
       <div className="flex items-center gap-6 border-b border-line" role="tablist">
         {[
           { key: 'summary' as const, label: 'Kết quả kinh doanh' },
-          { key: 'orders' as const, label: 'Tiền theo đơn' },
+          { key: 'charts' as const, label: 'Biểu đồ' },
         ].map((t) => (
           <button
             key={t.key}
@@ -179,93 +187,106 @@ export function SellerRevenuePage() {
       </div>
 
       {tab === 'summary' ? (
-        <section className="grid grid-cols-1 gap-4 rounded-card border border-line bg-surface p-6 sm:grid-cols-3">
-          <div>
-            <p className="text-caption text-text-3">Tổng giá trị đơn đã quyết toán</p>
-            <p className="mt-1 text-h2 text-text">{formatVnd(grossSettled)}</p>
-          </div>
-          <div>
-            <p className="text-caption text-text-3">Tổng giá trị đơn đã hoàn khách</p>
-            <p className="mt-1 text-h2 text-text">{formatVnd(summary?.refundedGrossVnd ?? 0)}</p>
-          </div>
-          <div>
-            <p className="text-caption text-text-3">Đã rút về ví ngoài (tổng cộng)</p>
-            <p className="mt-1 text-h2 text-text">{formatVnd(wallet.data?.totalWithdrawnVnd ?? 0)}</p>
-          </div>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-h3 text-text">Tiền theo từng đơn</h2>
-
-          {settlements.isError ? (
-            <ListError message="Không tải được bảng quyết toán." onRetry={() => void settlements.refetch()} />
-          ) : settlements.isPending ? (
-            <div className="h-52 animate-pulse rounded-card bg-soft" aria-busy />
-          ) : (settlements.data?.data.length ?? 0) === 0 ? (
-            <div className="rounded-card border border-line bg-surface">
-              <EmptyState
-                icon={<IconCash size={26} />}
-                title="Chưa có dữ liệu quyết toán"
-                description="Khi đơn hàng được thanh toán và xác nhận, chi tiết tiền theo đơn sẽ hiện ở đây."
-              />
+        <div className="flex flex-col gap-5">
+          <section className="grid grid-cols-1 gap-4 rounded-card border border-line bg-surface p-6 sm:grid-cols-3">
+            <div>
+              <p className="text-caption text-text-3">Tổng giá trị đơn đã quyết toán</p>
+              <p className="mt-1 text-h2 text-text">{formatVnd(grossSettled)}</p>
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-card border border-line bg-surface">
-              <table className="w-full min-w-[700px] text-left">
-                <thead>
-                  <tr className="border-b border-line bg-soft text-caption font-medium text-text-2">
-                    <th className="px-5 py-3">Mã đơn</th>
-                    <th className="px-4 py-3 text-right">Giá trị đơn</th>
-                    <th className="px-4 py-3 text-right">Hoa hồng</th>
-                    <th className="px-4 py-3 text-right">Được nhận</th>
-                    <th className="px-4 py-3">Ngày xác nhận</th>
-                    <th className="px-5 py-3">Tình trạng tiền</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {settlements.data!.data.map((row) => {
-                    const tag = settlementTag(row.status)
-                    const refunded = row.status === 'REFUNDED' || row.status === 'PENDING_REFUND'
-                    return (
-                      <tr key={row.settlementId} className="hover:bg-soft/60">
-                        <td className="px-5 py-4">
-                          <Link
-                            to={`/seller/orders/${row.orderId}`}
-                            className="text-body font-medium text-text hover:text-accent"
+            <div>
+              <p className="text-caption text-text-3">Tổng giá trị đơn đã hoàn khách</p>
+              <p className="mt-1 text-h2 text-text">{formatVnd(summary?.refundedGrossVnd ?? 0)}</p>
+            </div>
+            <div>
+              <p className="text-caption text-text-3">Đã rút về ví ngoài (tổng cộng)</p>
+              <p className="mt-1 text-h2 text-text">{formatVnd(wallet.data?.totalWithdrawnVnd ?? 0)}</p>
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-h3 text-text">Tiền theo từng đơn</h2>
+
+            {settlements.isError ? (
+              <ListError message="Không tải được bảng quyết toán." onRetry={() => void settlements.refetch()} />
+            ) : settlements.isPending ? (
+              <div className="h-52 animate-pulse rounded-card bg-soft" aria-busy />
+            ) : (settlements.data?.data.length ?? 0) === 0 ? (
+              <div className="rounded-card border border-line bg-surface">
+                <EmptyState
+                  icon={<IconCash size={26} />}
+                  title="Chưa có dữ liệu quyết toán"
+                  description="Khi đơn hàng được thanh toán và xác nhận, chi tiết tiền theo đơn sẽ hiện ở đây."
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-card border border-line bg-surface">
+                <table className="w-full min-w-[700px] text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-soft text-caption font-medium text-text-2">
+                      <th className="px-5 py-3">Mã đơn</th>
+                      <th className="px-4 py-3 text-right">Giá trị đơn</th>
+                      <th className="px-4 py-3 text-right">Hoa hồng</th>
+                      <th className="px-4 py-3 text-right">Được nhận</th>
+                      <th className="px-4 py-3">Ngày xác nhận</th>
+                      <th className="px-5 py-3">Tình trạng tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {settlements.data!.data.map((row) => {
+                      const tag = settlementTag(row.status)
+                      const refunded = row.status === 'REFUNDED' || row.status === 'PENDING_REFUND'
+                      return (
+                        <tr key={row.settlementId} className="hover:bg-soft/60">
+                          <td className="px-5 py-4">
+                            <Link
+                              to={`/seller/orders/${row.orderId}`}
+                              className="text-body font-medium text-text hover:text-accent"
+                            >
+                              {shortOrderCode(row.orderId)}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-4 text-right text-body text-text">{formatVnd(row.grossAmountVnd)}</td>
+                          <td className="px-4 py-4 text-right text-body text-text-2">
+                            {formatVnd(refunded ? 0 : row.commissionAmountVnd)}
+                          </td>
+                          <td
+                            className={cn(
+                              'px-4 py-4 text-right text-price',
+                              refunded ? 'text-text-3' : 'text-text',
+                            )}
                           >
-                            {shortOrderCode(row.orderId)}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-4 text-right text-body text-text">{formatVnd(row.grossAmountVnd)}</td>
-                        <td className="px-4 py-4 text-right text-body text-text-2">
-                          {formatVnd(refunded ? 0 : row.commissionAmountVnd)}
-                        </td>
-                        <td
-                          className={cn(
-                            'px-4 py-4 text-right text-price',
-                            refunded ? 'text-text-3' : 'text-text',
-                          )}
-                        >
-                          {formatVnd(refunded ? 0 : row.sellerAmountVnd)}
-                        </td>
-                        <td className="px-4 py-4 text-small text-text-2">
-                          {row.settledAt ? formatDate(row.settledAt) : '—'}
-                        </td>
-                        <td className="px-5 py-4">
-                          <Tag tone={tag.tone}>{tag.label}</Tag>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                            {formatVnd(refunded ? 0 : row.sellerAmountVnd)}
+                          </td>
+                          <td className="px-4 py-4 text-small text-text-2">
+                            {row.settledAt ? formatDate(row.settledAt) : '—'}
+                          </td>
+                          <td className="px-5 py-4">
+                            <Tag tone={tag.tone}>{tag.label}</Tag>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-          {settlements.data?.meta && settlements.data.meta.totalPages > 1 && (
-            <Pagination page={page} totalPages={settlements.data.meta.totalPages} onPageChange={setPage} />
-          )}
-        </section>
+            {settlements.data?.meta && settlements.data.meta.totalPages > 1 && (
+              <Pagination page={page} totalPages={settlements.data.meta.totalPages} onPageChange={setPage} />
+            )}
+          </section>
+        </div>
+      ) : (
+        <SellerRevenueCharts
+          settlements={chartSettlements.data?.data ?? []}
+          summary={chartSettlements.data?.summary ?? summary}
+          wallet={wallet.data}
+          from={from}
+          to={to}
+          loading={chartSettlements.isPending}
+          error={chartSettlements.isError}
+          onRetry={() => void chartSettlements.refetch()}
+        />
       )}
     </div>
   )
@@ -316,7 +337,7 @@ export function SellerWalletPage() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Dark hero card */}
-            <section className="flex flex-col justify-between gap-6 rounded-card bg-text p-6 text-white lg:col-span-2">
+            <section className="flex flex-col justify-between gap-6 rounded-card bg-[#18181b] p-6 text-white dark:border dark:border-line dark:bg-[#202026] lg:col-span-2">
               <div className="flex flex-col gap-1.5">
                 <p className="text-small text-white/70">Số dư khả dụng — được rút</p>
                 <p className="text-display tabular-nums text-white">{formatVnd(wallet.data.availableBalanceVnd)}</p>

@@ -76,6 +76,8 @@ export function listProducts(query: ProductQuery = {}, options?: { signal?: Abor
       sellerId: query.sellerId,
       minPriceVnd: query.minPriceVnd,
       maxPriceVnd: query.maxPriceVnd,
+      minSoldCount: query.minSoldCount,
+      minRating: query.minRating,
       sort: query.sort,
       page: query.page ?? 1,
       size: query.size ?? 20,

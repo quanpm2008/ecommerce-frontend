@@ -75,7 +75,7 @@ export default function SellerScreen({
       <section className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="relative h-28 overflow-hidden border-b border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] sm:h-[144px]">
           <SellerCoverArt seed={seller.sellerId} />
-          <span className="absolute right-4 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-hero-border)] bg-white/90 px-3 py-1 text-caption font-medium text-text shadow-[0_2px_8px_rgba(24,24,27,0.06)]">
+          <span className="absolute right-4 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-hero-border)] bg-surface/90 px-3 py-1 text-caption font-medium text-text shadow-[0_2px_8px_rgba(24,24,27,0.06)]">
             <IconShieldCheck aria-hidden size={14} className="shrink-0 text-accent" />
             Người bán đã xác minh
           </span>

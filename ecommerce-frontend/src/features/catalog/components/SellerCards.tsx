@@ -29,7 +29,7 @@ export function SellerTile({ seller }: { seller: SellerSummary }) {
   return (
     <AppLink
       href={links.seller(seller.sellerId)}
-      className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#c8c8d2] hover:shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
+      className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
     >
       <SellerAvatar seller={seller} size="m" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

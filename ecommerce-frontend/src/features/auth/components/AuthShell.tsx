@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import AppLink from '../../../components/ui/AppLink'
 import Tag from '../../../components/ui/Tag'
+import ThemeToggle from '../../../components/ui/ThemeToggle'
 import { cn } from '../../../utils/cn'
 
 /**
@@ -24,7 +25,7 @@ export default function AuthShell({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f9f2]">
+    <div className="flex min-h-screen flex-col bg-[#f7f9f2] dark:bg-bg">
       <header className="flex h-[56px] shrink-0 items-center gap-4 border-b border-line bg-surface px-4 sm:px-8 lg:px-16">
         <AppLink
           href={homeHref}
@@ -41,9 +42,10 @@ export default function AuthShell({
         </AppLink>
         {tag && <Tag tone={tag === 'Kênh Người Bán' ? 'green' : tag === 'Quản trị' ? 'info' : 'neutral'}>{tag}</Tag>}
         <div className="flex-1" />
+        <ThemeToggle />
         {headerRight}
       </header>
-      <main className="relative flex flex-1 flex-col items-center overflow-clip bg-[#f7f9f2] px-4 pb-18 pt-12">
+      <main className="relative flex flex-1 flex-col items-center overflow-clip bg-[#f7f9f2] dark:bg-bg px-4 pb-18 pt-12">
         {background}
         <div className="relative flex w-full flex-col items-center">{children}</div>
       </main>

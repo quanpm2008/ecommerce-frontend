@@ -9,10 +9,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'hero' | 'danger'
 export type ButtonSize = 's' | 'm' | 'l'
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-white hover:bg-accent-dark active:opacity-90',
-  secondary: 'border border-line-strong bg-surface text-text hover:border-[#c8c8d2] hover:bg-soft active:bg-soft-2',
-  dark: 'bg-[#1d1d1f] text-white hover:bg-[#323236] active:opacity-90',
-  hero: 'bg-[var(--color-hero)] text-text font-semibold hover:bg-[#d6eb73] active:opacity-90',
+  primary: 'bg-accent text-white hover:bg-accent-dark dark:bg-[#0d9488] dark:text-white dark:hover:bg-[#0f766e] active:opacity-90',
+  secondary: 'border border-line-strong bg-surface text-text hover:border-line-strong hover:bg-soft active:bg-soft-2',
+  dark: 'bg-[#1d1d1f] text-white hover:bg-[#323236] dark:bg-[#f4f4f6] dark:text-[#18181b] dark:hover:bg-[#e4e4e8] active:opacity-90',
+  hero: 'bg-[var(--color-hero)] text-[#18181b] font-semibold hover:bg-[#d6eb73] active:opacity-90',
   danger: 'bg-danger text-white hover:bg-danger/90 active:opacity-90',
   ghost: 'text-text-2 hover:bg-soft hover:text-text',
 }

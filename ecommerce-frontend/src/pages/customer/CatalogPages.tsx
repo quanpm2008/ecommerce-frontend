@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageContainer } from '../../components/customer'
 import {
@@ -16,13 +16,20 @@ import { ApiError } from '../../services/api/client'
 import * as identityApi from '../../services/api/identity'
 import { useSession } from '../../services/session'
 import { isCustomerPaymentBlocked, type ProductQuery, type ProductSort } from '../../types'
+import { recordRecentlyViewed } from '../../utils/recentlyViewed'
 
-const VALID_SORTS = new Set<ProductSort>(['createdAt,desc', 'priceVnd,asc', 'priceVnd,desc', 'ratingAverage,desc'])
+const VALID_SORTS = new Set<ProductSort>(['createdAt,desc', 'soldCount,desc', 'priceVnd,asc', 'priceVnd,desc', 'ratingAverage,desc'])
 
 function parsePositiveInt(val: string | null): number | undefined {
   if (!val) return undefined
   const n = Number(val)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined
+}
+
+function parsePositiveNumber(val: string | null): number | undefined {
+  if (!val) return undefined
+  const n = Number(val)
+  return Number.isFinite(n) && n > 0 ? n : undefined
 }
 
 /** II.2 Kết quả tìm kiếm sản phẩm & II.3 Kết quả tìm kiếm người bán */
@@ -38,6 +45,8 @@ export function SearchPage() {
     categoryId: params.get('categoryId') ?? undefined,
     minPriceVnd: parsePositiveInt(params.get('minPriceVnd')),
     maxPriceVnd: parsePositiveInt(params.get('maxPriceVnd')),
+    minSoldCount: parsePositiveInt(params.get('minSoldCount')),
+    minRating: parsePositiveNumber(params.get('minRating')),
     sort: sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : undefined,
     page,
     size: 15,
@@ -98,6 +107,8 @@ export function SearchPage() {
         if (nextQuery.categoryId) next.set('categoryId', nextQuery.categoryId)
         if (nextQuery.minPriceVnd !== undefined) next.set('minPriceVnd', String(nextQuery.minPriceVnd))
         if (nextQuery.maxPriceVnd !== undefined) next.set('maxPriceVnd', String(nextQuery.maxPriceVnd))
+        if (nextQuery.minSoldCount !== undefined) next.set('minSoldCount', String(nextQuery.minSoldCount))
+        if (nextQuery.minRating !== undefined) next.set('minRating', String(nextQuery.minRating))
         if (nextQuery.sort) next.set('sort', nextQuery.sort)
         if (nextQuery.page && nextQuery.page > 1) next.set('page', String(nextQuery.page))
         setParams(next)
@@ -120,8 +131,17 @@ export function ProductDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const current = useSession()
-  const signedIn = Boolean(current?.profile?.customerProfile)
-  const paymentBlocked = isCustomerPaymentBlocked(current?.profile)
+  const profile = current?.profile
+  const accountType = current?.accountType ?? profile?.accountType
+  const nonCustomerRole: 'seller' | 'admin' | undefined = !profile
+    ? undefined
+    : accountType === 'ADMIN' || profile.roles.includes('ADMIN')
+      ? 'admin'
+      : accountType === 'SELLER' || profile.roles.includes('SELLER') || profile.sellerProfile
+        ? 'seller'
+        : undefined
+  const signedIn = Boolean(profile?.customerProfile && !nonCustomerRole)
+  const paymentBlocked = signedIn && isCustomerPaymentBlocked(profile)
 
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>(undefined)
   const [reviewPage, setReviewPage] = useState(1)
@@ -135,6 +155,12 @@ export function ProductDetailPage() {
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
     retryDelay: (attempt) => 800 * (attempt + 1),
   })
+
+  useEffect(() => {
+    if (detail.data) {
+      recordRecentlyViewed(detail.data)
+    }
+  }, [detail.data])
 
   const ratingFilter = typeof reviewFilter === 'number' ? reviewFilter : undefined
   const reviews = useQuery({
@@ -200,6 +226,7 @@ export function ProductDetailPage() {
       product={notFound ? null : (detail.data ?? null)}
       seller={detail.data?.seller}
       signedIn={signedIn}
+      nonCustomerRole={nonCustomerRole}
       paymentBlocked={paymentBlocked}
       onAddToCart={async (qty) => {
         try {

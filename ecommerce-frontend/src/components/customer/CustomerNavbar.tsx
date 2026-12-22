@@ -1,21 +1,39 @@
-import { IconBell, IconFileText, IconLogout, IconSearch, IconShoppingBag, IconUser } from '@tabler/icons-react'
+import {
+  IconBell,
+  IconBuildingStore,
+  IconFileText,
+  IconLayoutDashboard,
+  IconLogout,
+  IconSearch,
+  IconSettings,
+  IconShoppingBag,
+  IconUser,
+} from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { buttonClasses } from '../ui/button-styles'
 import AppLink from '../ui/AppLink'
 import Avatar from '../ui/Avatar'
+import Tag from '../ui/Tag'
+import ThemeToggle from '../ui/ThemeToggle'
 import { buildAuthHref, clearPendingProductAction } from '../../utils/authRedirect'
 import { cn } from '../../utils/cn'
-import { initials } from '../../utils/format'
+import { initials, shopInitials } from '../../utils/format'
 import { useCustomerLinks } from './links'
 import {
   ProductSearchBox,
   type SearchSuggestionFetcher,
 } from './ProductSearchSuggest'
 
-/** Signed-in customer shown in the navbar; null = guest (Navbar/Guest). */
+export type NavbarUserRole = 'customer' | 'seller' | 'admin'
+
+/** Signed-in user shown in the storefront navbar; null = guest (Navbar/Guest). */
 export type NavbarUser = {
   fullName: string
+  role?: NavbarUserRole
+  avatarUrl?: string | null
+  /** Public shop ID when signed in as an approved seller. */
+  sellerId?: string | null
 }
 
 export type CustomerNavbarProps = {
@@ -55,6 +73,16 @@ export default function CustomerNavbar({
   const currentPath = location.pathname + location.search
   const loginHref = buildAuthHref(links.login, currentPath, 'customer')
   const registerHref = buildAuthHref(links.register, currentPath, 'customer')
+  const role: NavbarUserRole | null = user ? (user.role ?? 'customer') : null
+  const isCustomer = role === 'customer'
+  const notificationsHref =
+    role === 'seller' ? '/seller/notifications' : role === 'admin' ? '/admin/notifications' : links.notifications
+  const portalNav =
+    role === 'seller'
+      ? { href: '/seller', label: 'Kênh Người Bán' }
+      : role === 'admin'
+        ? { href: '/admin', label: 'Trang quản trị' }
+        : { href: links.sellerChannel, label: 'Bán hàng cùng sàn' }
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
@@ -89,21 +117,28 @@ export default function CustomerNavbar({
                 Người bán
               </AppLink>
               <AppLink
-                href={links.sellerChannel}
-                className="hidden whitespace-nowrap text-text-3 transition-colors hover:text-text lg:inline"
+                href={portalNav.href}
+                className={cn(
+                  'hidden whitespace-nowrap transition-colors hover:text-text lg:inline',
+                  role === 'seller' || role === 'admin' ? 'font-semibold text-accent' : 'text-text-3',
+                )}
               >
-                Bán hàng cùng sàn
+                {portalNav.label}
               </AppLink>
             </nav>
 
             <span aria-hidden className="hidden h-4 w-px bg-line md:block" />
 
+            <ThemeToggle />
+
             {user ? (
               <>
                 {notificationsSlot ?? (
-                  <BadgeLink href={links.notifications} label="Thông báo" count={unreadCount} icon={<IconBell size={20} />} />
+                  <BadgeLink href={notificationsHref} label="Thông báo" count={unreadCount} icon={<IconBell size={20} />} />
                 )}
-                <BadgeLink href={links.cart} label="Giỏ hàng" count={cartCount} icon={<IconShoppingBag size={20} />} />
+                {isCustomer && (
+                  <BadgeLink href={links.cart} label="Giỏ hàng" count={cartCount} icon={<IconShoppingBag size={20} />} />
+                )}
                 <AccountMenu user={user} onLogout={onLogout} />
               </>
             ) : (
@@ -184,11 +219,17 @@ function BadgeLink({ href, label, count, icon }: { href: string; label: string; 
   )
 }
 
-/** Avatar opens the account menu (Figma component description). */
+/** Avatar opens the account menu (role-aware for customer, seller, and admin sessions). */
 function AccountMenu({ user, onLogout }: { user: NavbarUser; onLogout?: () => void }) {
   const links = useCustomerLinks()
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const role: NavbarUserRole = user.role ?? 'customer'
+  const avatarText = role === 'seller' ? shopInitials(user.fullName) : initials(user.fullName)
+  const avatarTone = role === 'admin' ? 'blue' : 'green'
+  const sellerStoreHref = role === 'seller' && user.sellerId ? links.seller(user.sellerId) : null
+  const isOnOwnStore = Boolean(sellerStoreHref && location.pathname === sellerStoreHref)
 
   useEffect(() => {
     if (!open) return
@@ -215,34 +256,70 @@ function AccountMenu({ user, onLogout }: { user: NavbarUser; onLogout?: () => vo
         aria-expanded={open}
         aria-label={`Tài khoản: ${user.fullName}`}
         onClick={() => setOpen(!open)}
-        className="flex rounded-full"
+        className="flex items-center gap-2 rounded-full"
       >
-        <Avatar initials={initials(user.fullName)} />
+        <Avatar initials={avatarText} imageUrl={user.avatarUrl} tone={avatarTone} />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-card border border-line bg-surface p-1.5 drop-shadow-card"
+          className="absolute right-0 top-[calc(100%+8px)] w-60 rounded-card border border-line bg-surface p-1.5 drop-shadow-card"
         >
-          <p className="truncate px-3 pb-1.5 pt-1 text-small font-semibold text-text">{user.fullName}</p>
-          <AppLink role="menuitem" href={links.account} className={itemClass} onClick={() => setOpen(false)}>
-            <IconUser size={16} /> Hồ sơ
-          </AppLink>
-          <AppLink role="menuitem" href={links.orders} className={itemClass} onClick={() => setOpen(false)}>
-            <IconFileText size={16} /> Đơn mua
-          </AppLink>
+          <div className="flex items-center justify-between gap-2 px-3 pb-1.5 pt-1">
+            <p className="min-w-0 truncate text-small font-semibold text-text">{user.fullName}</p>
+            {role === 'seller' && <Tag tone="green">Người bán</Tag>}
+            {role === 'admin' && <Tag tone="info">Quản trị</Tag>}
+          </div>
+
+          {role === 'seller' ? (
+            <>
+              <AppLink role="menuitem" href="/seller" className={itemClass} onClick={() => setOpen(false)}>
+                <IconLayoutDashboard size={16} /> Kênh Người Bán
+              </AppLink>
+              <AppLink role="menuitem" href="/seller/profile" className={itemClass} onClick={() => setOpen(false)}>
+                <IconUser size={16} /> Hồ sơ người bán
+              </AppLink>
+              {sellerStoreHref && !isOnOwnStore && (
+                <AppLink role="menuitem" href={sellerStoreHref} className={itemClass} onClick={() => setOpen(false)}>
+                  <IconBuildingStore size={16} /> Gian hàng của tôi
+                </AppLink>
+              )}
+            </>
+          ) : role === 'admin' ? (
+            <>
+              <AppLink role="menuitem" href="/admin" className={itemClass} onClick={() => setOpen(false)}>
+                <IconLayoutDashboard size={16} /> Trang quản trị
+              </AppLink>
+              <AppLink role="menuitem" href="/admin/account" className={itemClass} onClick={() => setOpen(false)}>
+                <IconSettings size={16} /> Tài khoản
+              </AppLink>
+            </>
+          ) : (
+            <>
+              <AppLink role="menuitem" href={links.account} className={itemClass} onClick={() => setOpen(false)}>
+                <IconUser size={16} /> Hồ sơ
+              </AppLink>
+              <AppLink role="menuitem" href={links.orders} className={itemClass} onClick={() => setOpen(false)}>
+                <IconFileText size={16} /> Đơn mua
+              </AppLink>
+            </>
+          )}
+
           {onLogout && (
-            <button
-              type="button"
-              role="menuitem"
-              className={itemClass}
-              onClick={() => {
-                setOpen(false)
-                onLogout()
-              }}
-            >
-              <IconLogout size={16} /> Đăng xuất
-            </button>
+            <>
+              <hr className="my-1 border-line" />
+              <button
+                type="button"
+                role="menuitem"
+                className="flex h-9 w-full items-center gap-2.5 rounded-field px-3 text-left text-small text-danger hover:bg-danger-soft"
+                onClick={() => {
+                  setOpen(false)
+                  onLogout()
+                }}
+              >
+                <IconLogout size={16} /> Đăng xuất
+              </button>
+            </>
           )}
         </div>
       )}

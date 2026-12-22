@@ -43,6 +43,8 @@ export type ProductDetailScreenProps = {
   /** API gap: product count / join date of the shop. Defaults to product.seller. */
   seller?: SellerSummary
   signedIn: boolean
+  /** Signed in with a non-customer portal session (seller/admin) viewing the public storefront. */
+  nonCustomerRole?: 'seller' | 'admin'
   /** Customer banned after paying (UC-A03): "Mua ngay" disabled (UC-B10); adding to cart still allowed. */
   paymentBlocked?: boolean
   /** POST /cart/items. Resolve with an error message, or nothing on success. */
@@ -98,6 +100,7 @@ function ProductDetail({
   product,
   seller = product.seller,
   signedIn,
+  nonCustomerRole,
   paymentBlocked = false,
   onAddToCart,
   onBuyNow,
@@ -167,6 +170,14 @@ function ProductDetail({
   /** Guests: remember the interrupted action + page, sign in first, then resume. */
   const requireSignIn = (action: 'add-to-cart' | 'buy-now') => {
     if (signedIn) return false
+    if (nonCustomerRole) {
+      const label = nonCustomerRole === 'seller' ? 'người bán' : 'quản trị viên'
+      setCartMessage({
+        ok: false,
+        text: `Bạn đang đăng nhập bằng tài khoản ${label}. Vui lòng dùng tài khoản khách hàng để đặt mua sản phẩm.`,
+      })
+      return true
+    }
     const back = new URLSearchParams(location.search)
     back.set('qty', String(quantity))
     const from = `${location.pathname}?${back}`
@@ -227,10 +238,10 @@ function ProductDetail({
 
           <h1 className="mt-2.5 text-h1 text-text">{product.productName}</h1>
 
-          <div className="mt-4 rounded-xl bg-[#f7f7f9] px-4 py-3">
+          <div className="mt-4 rounded-xl bg-soft px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-price-l tabular-nums text-text">{formatVnd(product.priceVnd)}</p>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-text">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-hero)] px-2.5 py-0.5 text-[11px] font-semibold text-[#18181b]">
                 Miễn phí VC
               </span>
             </div>
@@ -430,7 +441,7 @@ function Gallery({
               onClick={() => setIndex(i)}
               className={cn(
                 'overflow-hidden rounded-xl border-2 transition-colors',
-                i === index ? 'border-[#1d1d1f]' : 'border-transparent hover:border-line-strong',
+                i === index ? 'border-text' : 'border-transparent hover:border-line-strong',
               )}
             >
               <ProductImage
@@ -537,7 +548,7 @@ function RatingSummary({ summary }: { summary: ReviewSummary }) {
           <li key={star} className="flex items-center gap-2.5 text-caption tabular-nums">
             <span className="w-3 text-text">{star}</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-soft">
-              <span className="block h-full rounded-full bg-[#1d1d1f]" style={{ width: `${(summary.countByStar[star] / total) * 100}%` }} />
+              <span className="block h-full rounded-full bg-text" style={{ width: `${(summary.countByStar[star] / total) * 100}%` }} />
             </span>
             <span className="w-6 text-right text-text-3">{summary.countByStar[star]}</span>
           </li>

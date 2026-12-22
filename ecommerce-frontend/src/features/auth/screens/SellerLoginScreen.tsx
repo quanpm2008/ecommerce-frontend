@@ -39,10 +39,10 @@ export default function SellerLoginScreen({
       background={<FloatingNotices layout="login" />}
     >
       <div className="flex w-full max-w-[1080px] flex-col items-center gap-8 lg:flex-row lg:items-stretch lg:gap-10">
-        <div className="relative flex w-full flex-1 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero)] p-7 sm:p-9">
+        <div className="relative flex w-full flex-1 flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero)] p-7 dark:bg-[#191f12] sm:p-9">
           <AuthPanelArt variant="lime" className="absolute inset-0" />
           <div className="relative flex flex-col items-start gap-4">
-            <Tag tone="outline" className="border-text/15 bg-white/80 text-text">
+            <Tag tone="outline" className="border-text/15 bg-surface/85 text-text">
               Kênh Người Bán
             </Tag>
             <p className="text-[30px] font-bold leading-[1.15] tracking-[-0.025em] text-text lg:text-display">
@@ -60,9 +60,9 @@ export default function SellerLoginScreen({
               return (
                 <li
                   key={feature.text}
-                  className="flex items-center gap-3.5 rounded-xl bg-white/90 px-4 py-3 shadow-[0_4px_14px_rgba(24,24,27,0.06)]"
+                  className="flex items-center gap-3.5 rounded-xl bg-surface/90 px-4 py-3 shadow-[0_4px_14px_rgba(24,24,27,0.06)] dark:border dark:border-line"
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-hero)] text-text">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-hero)] text-[#18181b]">
                     <Icon aria-hidden size={18} stroke={1.8} />
                   </span>
                   <span className="text-small font-medium text-text">{feature.text}</span>

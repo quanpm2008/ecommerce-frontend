@@ -11,6 +11,28 @@
       rel="stylesheet"
     />
     <title>sàn. — Thương mại điện tử</title>
+    <script>
+      ;(() => {
+        try {
+          const params = new URLSearchParams(window.location.search)
+          const urlTheme = params.get('theme')
+          if (urlTheme === 'dark' || urlTheme === 'light') {
+            localStorage.setItem('san:theme', urlTheme)
+            params.delete('theme')
+            const qs = params.toString()
+            const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash
+            window.history.replaceState(null, '', cleanUrl)
+          }
+          const saved = localStorage.getItem('san:theme')
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          const isDark = saved === 'dark' || (saved !== 'light' && prefersDark)
+          document.documentElement.classList.toggle('dark', isDark)
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+        } catch {
+          // Ignore storage access errors.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

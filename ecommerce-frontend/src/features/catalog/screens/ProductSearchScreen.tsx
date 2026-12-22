@@ -1,4 +1,4 @@
-import { IconAdjustmentsHorizontal, IconArrowRight, IconChevronLeft, IconChevronRight, IconSearch, IconTruck } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal, IconArrowRight, IconChevronLeft, IconChevronRight, IconSearch, IconTruck, IconX } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import AppLink from '../../../components/ui/AppLink'
@@ -47,8 +47,20 @@ export default function ProductSearchScreen({
   const page = query.page ?? 1
   const totalPages = meta?.totalPages ?? 1
   const category = categories.find((c) => c.categoryId === query.categoryId)
-  const hasFilters = query.categoryId != null || query.minPriceVnd != null || query.maxPriceVnd != null
-  const title = query.q ? `Kết quả cho “${query.q}”` : (category?.categoryName ?? 'Tất cả sản phẩm')
+  const hasFilters =
+    query.categoryId != null ||
+    query.minPriceVnd != null ||
+    query.maxPriceVnd != null ||
+    (query.minSoldCount ?? 0) > 0 ||
+    (query.minRating ?? 0) > 0
+  const title = query.q
+    ? `Kết quả cho “${query.q}”`
+    : (category?.categoryName ??
+        ((query.minSoldCount ?? 0) > 0
+          ? 'Sản phẩm bán chạy'
+          : (query.minRating ?? 0) > 0
+            ? 'Sản phẩm được đánh giá cao'
+            : 'Tất cả sản phẩm'))
   const goTo = (next: number) => onQueryChange({ ...query, page: next })
 
   return (
@@ -60,7 +72,7 @@ export default function ProductSearchScreen({
             <h1 className="text-h1 text-text">{title}</h1>
             {meta && <p className="text-small tabular-nums text-text-2">{meta.totalItems} sản phẩm</p>}
           </div>
-          <div className="ml-auto hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-white/85 px-3 py-1 text-caption font-medium text-text-2 sm:flex">
+          <div className="ml-auto hidden items-center gap-2 rounded-full border border-[var(--color-hero-border)] bg-surface/90 px-3 py-1 text-caption font-medium text-text-2 sm:flex">
             <IconTruck aria-hidden size={14} className="shrink-0 text-accent" />
             <span>Giá niêm yết · Miễn phí vận chuyển</span>
           </div>
@@ -118,6 +130,26 @@ export default function ProductSearchScreen({
 
         <div className="flex flex-wrap items-center gap-2">
           <SortChips value={query.sort} onChange={(sort) => onQueryChange({ ...query, sort, page: 1 })} />
+          {(query.minSoldCount ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => onQueryChange({ ...query, minSoldCount: undefined, page: 1 })}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-2.5 py-1 text-caption font-medium text-accent-dark transition-colors hover:border-accent"
+            >
+              <span>Bán chạy (≥{query.minSoldCount} lượt mua)</span>
+              <IconX aria-hidden size={13} />
+            </button>
+          )}
+          {(query.minRating ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => onQueryChange({ ...query, minRating: undefined, page: 1 })}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] px-2.5 py-1 text-caption font-medium text-accent-dark transition-colors hover:border-accent"
+            >
+              <span>Đánh giá từ {query.minRating}★</span>
+              <IconX aria-hidden size={13} />
+            </button>
+          )}
           {totalPages > 1 && (
             <div className="ml-auto flex items-center gap-1.5">
               <span className="text-small tabular-nums text-text-2">

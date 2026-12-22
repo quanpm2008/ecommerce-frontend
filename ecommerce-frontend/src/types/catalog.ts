@@ -49,6 +49,7 @@ export type ProductCard = {
   /** One decimal place. */
   ratingAverage: number | null
   ratingCount: number
+  soldCount?: number
   stockStatus: StockStatus
   sellerId: Uuid
   sellerName: string
@@ -67,7 +68,7 @@ export type ProductDetail = ProductCard & {
 }
 
 /** Allowed `sort` values for GET /v1/products. */
-export type ProductSort = 'createdAt,desc' | 'priceVnd,asc' | 'priceVnd,desc' | 'ratingAverage,desc'
+export type ProductSort = 'createdAt,desc' | 'priceVnd,asc' | 'priceVnd,desc' | 'ratingAverage,desc' | 'soldCount,desc'
 
 /** Query of GET /v1/products (home, search results, seller page). */
 export type ProductQuery = {
@@ -76,6 +77,8 @@ export type ProductQuery = {
   sellerId?: Uuid
   minPriceVnd?: Vnd
   maxPriceVnd?: Vnd
+  minSoldCount?: number
+  minRating?: number
   sort?: ProductSort
   page?: number
   size?: number
