@@ -9,6 +9,7 @@ export type ChatMessageItem = {
   fallbackReason?: string | null
   products?: ProductCard[]
   citations?: PolicyCitation[]
+  suggestedPrompts?: string[]
   createdAt: string
 }
 

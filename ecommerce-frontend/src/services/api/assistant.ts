@@ -31,6 +31,10 @@ export function sendChatMessage(body: ChatRequest, signal?: AbortSignal) {
       ...(body.shownProductIds && body.shownProductIds.length > 0
         ? { shownProductIds: body.shownProductIds.slice(0, 10) }
         : {}),
+      ...(body.currentProductId ? { currentProductId: body.currentProductId } : {}),
+      ...(body.recentlyViewedProductIds && body.recentlyViewedProductIds.length > 0
+        ? { recentlyViewedProductIds: body.recentlyViewedProductIds.slice(0, 10) }
+        : {}),
     },
     signal,
   })

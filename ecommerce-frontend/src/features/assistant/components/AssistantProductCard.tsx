@@ -54,7 +54,15 @@ export default function AssistantProductCard({
               {formatRating(product.ratingAverage)}
             </span>
           )}
-          {(product.ratingCount ?? 0) > 0 && product.sellerName && <span aria-hidden>·</span>}
+          {(product.soldCount ?? 0) > 0 && (
+            <>
+              {(product.ratingCount ?? 0) > 0 && <span aria-hidden>·</span>}
+              <span className="shrink-0 tabular-nums">Đã bán {product.soldCount}</span>
+            </>
+          )}
+          {((product.ratingCount ?? 0) > 0 || (product.soldCount ?? 0) > 0) && product.sellerName && (
+            <span aria-hidden>·</span>
+          )}
           {product.sellerName && <span className="truncate">{product.sellerName}</span>}
         </div>
 

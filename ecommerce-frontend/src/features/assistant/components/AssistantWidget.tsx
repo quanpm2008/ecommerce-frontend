@@ -26,6 +26,7 @@ import { ApiError } from '../../../services/api/client'
 import { useSession } from '../../../services/session'
 import type { ChatResponse } from '../../../types'
 import { cn } from '../../../utils/cn'
+import { loadRecentlyViewed } from '../../../utils/recentlyViewed'
 import { getSuggestedPrompts } from '../prompts'
 import {
   clearTurnRichMeta,
@@ -40,6 +41,12 @@ import AssistantMarkdown from './AssistantMarkdown'
 import AssistantProductCard from './AssistantProductCard'
 
 const MAX_MESSAGE_CHARS = 500
+const PRODUCT_DETAIL_PATH_RE = /^\/products\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:\/|$)/
+
+function extractCurrentProductId(pathname: string): string | null {
+  const match = PRODUCT_DETAIL_PATH_RE.exec(pathname)
+  return match ? match[1] : null
+}
 
 type AssistantErrorState = {
   message: string
@@ -240,6 +247,7 @@ function AssistantWidgetSession({
       fallbackReason: res.fallbackReason,
       products: res.products,
       citations: res.citations,
+      suggestedPrompts: res.suggestedPrompts && res.suggestedPrompts.length > 0 ? res.suggestedPrompts : undefined,
       createdAt: new Date().toISOString(),
     }
     const updated = [...nextUserMessages, assistantMsg]
@@ -274,6 +282,13 @@ function AssistantWidgetSession({
     }
 
     const shownProductIds = collectShownProductIds(messages)
+    const currentProductId = extractCurrentProductId(location.pathname)
+    const recentlyViewedProductIds =
+      role === 'CUSTOMER'
+        ? loadRecentlyViewed()
+            .map((item) => item.productId)
+            .slice(0, 5)
+        : []
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -285,6 +300,8 @@ function AssistantWidgetSession({
           sessionId,
           message: text,
           shownProductIds,
+          currentProductId,
+          recentlyViewedProductIds,
         },
         controller.signal,
       )
@@ -301,7 +318,7 @@ function AssistantWidgetSession({
         setHydratedSessionId(null)
         try {
           const retried = await assistantApi.sendChatMessage(
-            { sessionId: null, message: text, shownProductIds: [] },
+            { sessionId: null, message: text, shownProductIds: [], currentProductId, recentlyViewedProductIds },
             controller.signal,
           )
           applyChatResponse(retried, nextMessages)
@@ -523,10 +540,12 @@ function AssistantWidgetSession({
                   />
                 ) : (
                   <div className="flex flex-col gap-3.5">
-                    {messages.map((msg) => (
+                    {messages.map((msg, idx) => (
                       <MessageBubble
                         key={msg.id}
                         msg={msg}
+                        isLatest={idx === messages.length - 1 && !sending}
+                        onSelectPrompt={(q) => void sendMessage(q)}
                         onNavigate={closeOnMobileNavigate}
                       />
                     ))}
@@ -727,9 +746,13 @@ function WelcomeView({
 
 function MessageBubble({
   msg,
+  isLatest,
+  onSelectPrompt,
   onNavigate,
 }: {
   msg: ChatMessageItem
+  isLatest: boolean
+  onSelectPrompt: (prompt: string) => void
   onNavigate: () => void
 }) {
   if (msg.role === 'USER') {
@@ -745,6 +768,7 @@ function MessageBubble({
   const badge = getTurnBadge(msg.tier, msg.fallback, msg.fallbackReason)
   const products = msg.products ?? []
   const citations = msg.citations ?? []
+  const suggestedPrompts = isLatest ? (msg.suggestedPrompts ?? []) : []
 
   return (
     <div className="flex flex-col items-start gap-1.5">
@@ -801,6 +825,21 @@ function MessageBubble({
           </div>
         )}
       </div>
+
+      {suggestedPrompts.length > 0 && (
+        <div className="flex max-w-[94%] flex-wrap gap-1.5 pt-0.5">
+          {suggestedPrompts.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => onSelectPrompt(prompt)}
+              className="cursor-pointer rounded-full border border-line bg-surface px-3 py-1 text-left text-caption font-medium text-text-2 transition-colors hover:border-accent/40 hover:bg-[var(--color-hero-soft)] hover:text-text"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -828,6 +867,8 @@ function getTurnBadge(
   }
 
   switch (tier) {
+    case 'TIER_1_GREETING':
+      return { label: 'Trợ lý sàn', tone: 'hero', icon: <IconMessageChatbot aria-hidden size={12} className="mr-1" /> }
     case 'TIER_1_POLICY':
       return { label: 'Chính sách chuẩn', tone: 'green', icon: <IconBook aria-hidden size={12} className="mr-1" /> }
     case 'TIER_2_RULE':
