@@ -169,8 +169,18 @@ def run_url():
     return f"{env('GITHUB_SERVER_URL', 'https://github.com')}/{env('GITHUB_REPOSITORY')}/actions/runs/{env('GITHUB_RUN_ID')}"
 
 
+def add_smoke_field(embed, smoke, skipped_reason):
+    if smoke:
+        add_field(embed, "Smoke test", f"{ICONS.get(smoke.get('status'), '❔')} "
+                  + {"success": "hệ thống khởi động và trả lời API đúng",
+                     "failure": "lỗi, xem log và artifact `smoke-logs`",
+                     "skipped": skipped_reason}.get(smoke.get("status"), smoke.get("status", "")))
+
+
 def pr_embed(pr, files, commits, results, needs, prefix=""):
     status = overall_status(needs, results)
+    smoke = next((r for r in results if r.get("name") == "smoke"), None)
+    results = [r for r in results if r.get("name") != "smoke"]
     word = {"success": "CI PASSED", "failure": "CI FAILED", "cancelled": "CI CANCELLED"}[status]
     draft = " (draft)" if pr.get("draft") else ""
     embed = {
@@ -188,15 +198,45 @@ def pr_embed(pr, files, commits, results, needs, prefix=""):
         add_field(embed, "Kết quả", results_value(results))
     else:
         add_field(embed, "Kết quả", "Không có phần nào cần test (chỉ sửa tài liệu hoặc file ngoài các service).")
+    # No smoke result: the PR touches nothing that can stop the stack from starting (ci.yml changes.smoke).
+    add_smoke_field(embed, smoke, "không chạy")
     migrations = new_migrations(files)
     if migrations:
         add_field(embed, "⚠️ Migration mới (không tự hoàn tác khi rollback)",
                   "\n".join(f"`{clip(m, 120)}`" for m in migrations))
-    lines = [f"• {clip(c['commit']['message'].splitlines()[0], 90)}" for c in commits[-8:]]
-    if len(commits) > 8:
-        lines.insert(0, f"… và {len(commits) - 8} commit trước đó")
-    add_field(embed, "Commit", "\n".join(lines))
+    if commits:
+        add_field(embed, f"Commit ({len(commits)})", commits_table(commits, pr.get("html_url")))
     return embed
+
+
+def commits_table(commits, pr_url=None, last=8, width=48, author_width=12):
+    """The PR's last commits as a fixed-width table in a code block: Discord embeds render no Markdown tables.
+    A code block in an embed field wraps past about 50 characters on desktop, so a row is kept within `width`, and the
+    message goes last: on a narrower screen only its tail wraps, the ID and author columns stay aligned."""
+    def cell(text):
+        # A backtick in a commit message would close the code block early.
+        return (text or "").replace("`", "'").replace("\n", " ").strip()
+
+    rows = []
+    for c in commits[-last:]:
+        info = c.get("commit") or {}
+        message = (info.get("message") or "").splitlines()
+        author = (c.get("author") or {}).get("login") or (info.get("author") or {}).get("name") or "?"
+        rows.append(((c.get("sha") or "")[:7], cell(message[0] if message else ""), cell(author)))
+    head = ("ID", "Commit message", "Người commit")
+    aw = min(max(len(head[2]), *(len(r[2]) for r in rows)), author_width)
+    mw = min(max(len(head[1]), *(len(r[1]) for r in rows)), width - 7 - 2 - aw - 2)
+
+    def line(sha, message, author):
+        return f"{sha:<7}  {clip(author, aw):<{aw}}  {clip(message, mw)}".rstrip()
+
+    lines = [line(head[0], head[1], head[2]), f"{'─' * 7}  {'─' * aw}  {'─' * mw}"] + [line(*r) for r in rows]
+    out = "```\n" + "\n".join(lines) + "\n```"
+    if len(commits) > last:
+        out = f"… và {len(commits) - last} commit trước đó\n" + out
+    if pr_url:
+        out += f"\n[Xem tất cả commit]({pr_url}/commits)"
+    return out
 
 
 def build_embed(commit, results, needs):
@@ -219,11 +259,7 @@ def build_embed(commit, results, needs):
         failed = [r["name"] for r in images if r.get("status") != "success"]
         add_field(embed, f"Image ({ok}/{len(images)})",
                   "Tất cả đã đẩy lên GHCR" if not failed else "Lỗi: " + ", ".join(f"`{n}`" for n in failed))
-    if smoke:
-        add_field(embed, "Smoke test", f"{ICONS.get(smoke.get('status'), '❔')} "
-                  + {"success": "hệ thống khởi động và trả lời API đúng",
-                     "failure": "lỗi, xem log và artifact `smoke-logs`",
-                     "skipped": "không chạy (build lỗi)"}.get(smoke.get("status"), smoke.get("status", "")))
+    add_smoke_field(embed, smoke, "không chạy (build lỗi)")
     if status == "success":
         add_field(embed, "Tag để deploy", f"`sha-{sha}`")
     return embed

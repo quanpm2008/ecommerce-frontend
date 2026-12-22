@@ -2,12 +2,11 @@
 #   ghcr.io/<owner>/<repo>:sha-<7-char commit>   (the tag a deploy uses; FRONTEND_IMAGE/FRONTEND_TAG in the backend)
 #   ghcr.io/<owner>/<repo>:<branch>              (latest build of that branch)
 # then run it once with runtime settings and check it serves them. One Discord message at the end.
-# ci-sandbox: see ci.yml.
 name: Build image
 
 on:
   push:
-    branches: [main, ci-sandbox]
+    branches: [main]
 
 permissions:
   contents: read
