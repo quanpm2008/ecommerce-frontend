@@ -17,7 +17,7 @@ command -v aws >/dev/null || { echo "AWS CLI is required" >&2; exit 1; }
 
 # Keep previously published hashed assets in S3 so cached HTML and rollback builds remain usable.
 if [[ -d "$dist_dir/assets" ]]; then
-  aws s3 cp "$dist_dir/assets/" "s3://$bucket/assets/" --recursive \
+  aws s3 cp "$dist_dir/assets/" "s3://$bucket/assets/" --recursive --no-follow-symlinks \
     --cache-control 'public,max-age=31536000,immutable'
 fi
 
