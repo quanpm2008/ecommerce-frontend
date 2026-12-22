@@ -1,4 +1,5 @@
 import type { ApiError as ApiErrorBody } from '../../types'
+import { API_BASE_URL } from '../runtimeConfig'
 import { session } from '../session'
 
 /**
@@ -7,7 +8,7 @@ import { session } from '../session'
  *   `{ data, meta?, summary? }` on success
  *   `{ error: { code, message, details, requestId } }` on failure.
  */
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
+const BASE_URL = API_BASE_URL
 
 export class ApiError extends Error {
   readonly status: number

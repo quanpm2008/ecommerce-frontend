@@ -18,6 +18,7 @@ import type {
   UpdateSellerProductRequest,
   UploadUrlItem,
 } from '../../types'
+import { MEDIA_PUBLIC_BASE_URL } from '../runtimeConfig'
 import { apiRequest, apiRequestFull, apiRequestWithMeta, buildQuery, newIdempotencyKey, uploadToPresignedUrl } from './client'
 
 /**
@@ -25,7 +26,7 @@ import { apiRequest, apiRequestFull, apiRequestWithMeta, buildQuery, newIdempote
  * Gateway strips `/api/v1` before forwarding to product-service.
  */
 
-const S3_PUBLIC_BASE = (import.meta.env.VITE_MEDIA_PUBLIC_BASE_URL ?? 'http://localhost:8333/ecommerce-media').replace(/\/$/, '')
+const S3_PUBLIC_BASE = MEDIA_PUBLIC_BASE_URL
 
 type RawMediaItem = {
   objectKey?: string

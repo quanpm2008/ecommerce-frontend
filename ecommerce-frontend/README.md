@@ -140,8 +140,16 @@ docker compose up --build -d
 
 Mở http://localhost:3000. Docker build bằng Node và phục vụ bản build bằng Nginx.
 `nginx.conf` hỗ trợ tải trực tiếp hoặc refresh các đường dẫn React Router.
-Có thể đặt `VITE_API_BASE_URL` trong `.env` trước khi build; thay đổi giá trị này cần build lại image.
-Backend và reverse proxy cho `/api` chưa được cấu hình.
+Địa chỉ API và media được đọc khi container khởi động, không nhúng lúc build, nên một image dùng được cho mọi môi trường
+(staging, production). `docker/40-runtime-config.sh` ghi `/runtime-config.js` từ biến môi trường của container:
+
+| Biến | Ví dụ | Bỏ trống thì |
+|---|---|---|
+| `API_BASE_URL` | `https://api.example.com/api` | dùng `VITE_API_BASE_URL` lúc build (mặc định `/api`) |
+| `MEDIA_PUBLIC_BASE_URL` | `https://media.example.com/ecommerce-media` | dùng `VITE_MEDIA_PUBLIC_BASE_URL` lúc build |
+
+Code đọc các giá trị này qua `src/services/runtimeConfig.ts`. Nginx không proxy `/api`; khi deploy, backend chạy image này
+trong `ecommerce/compose.prod.yaml`.
 
 ```sh
 docker compose down
