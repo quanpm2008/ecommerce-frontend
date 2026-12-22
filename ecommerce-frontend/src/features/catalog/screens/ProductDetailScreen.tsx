@@ -7,7 +7,7 @@ import {
   IconStar,
   IconStarFilled,
 } from '@tabler/icons-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { PageContainer, useCustomerLinks } from '../../../components/customer'
 import Alert from '../../../components/ui/Alert'
@@ -22,6 +22,12 @@ import Pagination from '../../../components/ui/Pagination'
 import QtyStepper from '../../../components/ui/QtyStepper'
 import Tag from '../../../components/ui/Tag'
 import type { MediaItem, PageMeta, ProductCard as ProductCardData, ProductDetail, Review, ReviewSummary } from '../../../types'
+import {
+  buildAuthHref,
+  clearPendingProductAction,
+  consumePendingProductAction,
+  savePendingProductAction,
+} from '../../../utils/authRedirect'
 import { cn } from '../../../utils/cn'
 import { formatDate, formatMonthYear, formatRating, formatVnd, initials, shopInitials } from '../../../utils/format'
 import ProductCard from '../components/ProductCard'
@@ -53,6 +59,8 @@ export type ProductDetailScreenProps = {
   reviewsLoading?: boolean
   /** GET /products/{id}/related — block hidden when empty (F01, "Could"). */
   related: ProductCardData[]
+  /** GET /products/{id}/alternatives — shown when product is out of stock and list is non-empty. */
+  alternatives?: ProductCardData[]
   /** Mock/preview only: icon instead of missing photos. */
   placeholderFor?: (productId: string, size?: number) => ReactNode
 }
@@ -101,6 +109,7 @@ function ProductDetail({
   onReviewsPageChange,
   reviewsLoading,
   related,
+  alternatives = [],
   placeholderFor,
 }: ProductDetailScreenProps & { product: ProductDetail }) {
   const links = useCustomerLinks()
@@ -113,17 +122,61 @@ function ProductDetail({
   const [adding, setAdding] = useState(false)
   const [cartMessage, setCartMessage] = useState<{ ok: boolean; text: string }>()
 
-  /** Guests: sign in first, then come back to this page (II.4 note). */
-  const requireSignIn = () => {
+  const onAddToCartRef = useRef(onAddToCart)
+  const onBuyNowRef = useRef(onBuyNow)
+  useEffect(() => {
+    onAddToCartRef.current = onAddToCart
+    onBuyNowRef.current = onBuyNow
+  })
+
+  useEffect(() => {
+    if (!signedIn) {
+      clearPendingProductAction(product.productId)
+      return
+    }
+    const pending = consumePendingProductAction(product.productId)
+    if (!pending) return
+
+    const qty = Math.min(maxQty, Math.max(1, pending.quantity))
+    if (pending.type === 'add-to-cart') {
+      void Promise.resolve().then(async () => {
+        setQuantity(qty)
+        setAdding(true)
+        setCartMessage(undefined)
+        const error = await onAddToCartRef.current(qty)
+        setAdding(false)
+        setCartMessage(error ? { ok: false, text: error } : { ok: true, text: `Đã thêm ${qty} sản phẩm vào giỏ.` })
+      })
+      return
+    }
+
+    void Promise.resolve().then(() => {
+      setQuantity(qty)
+      if (outOfStock) {
+        setCartMessage({ ok: false, text: 'Sản phẩm hiện đã hết hàng.' })
+        return
+      }
+      if (paymentBlocked) {
+        setCartMessage({ ok: false, text: 'Tài khoản đang bị hạn chế thanh toán nên không thể mua ngay.' })
+        return
+      }
+      onBuyNowRef.current(qty)
+    })
+  }, [signedIn, product.productId, maxQty, outOfStock, paymentBlocked])
+
+  /** Guests: remember the interrupted action + page, sign in first, then resume. */
+  const requireSignIn = (action: 'add-to-cart' | 'buy-now') => {
     if (signedIn) return false
     const back = new URLSearchParams(location.search)
     back.set('qty', String(quantity))
-    navigate(links.login, { state: { from: `${location.pathname}?${back}` } })
+    const from = `${location.pathname}?${back}`
+    savePendingProductAction({ type: action, productId: product.productId, quantity })
+    navigate(buildAuthHref(links.login, from, 'customer'), { state: { from } })
     return true
   }
 
   const addToCart = async () => {
-    if (requireSignIn()) return
+    if (requireSignIn('add-to-cart')) return
     setAdding(true)
     setCartMessage(undefined)
     const error = await onAddToCart(quantity)
@@ -224,7 +277,7 @@ function ProductDetail({
               className="flex-1"
               disabled={outOfStock || paymentBlocked}
               title={outOfStock ? 'Sản phẩm đang hết hàng' : paymentBlocked ? 'Tài khoản đang bị hạn chế thanh toán' : undefined}
-              onClick={() => !requireSignIn() && onBuyNow(quantity)}
+              onClick={() => !requireSignIn('buy-now') && onBuyNow(quantity)}
             >
               Mua ngay
             </Button>
@@ -248,6 +301,27 @@ function ProductDetail({
           </p>
         </section>
       </div>
+
+      {outOfStock && alternatives.length > 0 && (
+        <section
+          aria-labelledby="alternatives"
+          className="flex flex-col gap-3 rounded-2xl border border-[var(--color-hero-border)] bg-[var(--color-hero-soft)] p-5"
+        >
+          <div>
+            <h2 id="alternatives" className="text-h2 text-text">
+              Gợi ý thay thế đang còn hàng
+            </h2>
+            <p className="mt-0.5 text-small text-text-2">
+              Sản phẩm này hiện tạm hết hàng — tham khảo các lựa chọn tương tự còn hàng:
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+            {alternatives.slice(0, 5).map((item) => (
+              <ProductCard key={item.productId} product={item} placeholder={placeholderFor?.(item.productId)} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section aria-label="Người bán" className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface px-5 py-4">
         <Avatar size="l" initials={shopInitials(seller.sellerName)} imageUrl={seller.logoUrl} tone={toneFor(seller.sellerId)} />

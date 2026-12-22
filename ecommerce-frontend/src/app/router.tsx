@@ -3,7 +3,7 @@ import AdminLayout from '../layouts/AdminLayout'
 import MainLayout from '../layouts/MainLayout'
 import SellerLayout from '../layouts/SellerLayout'
 import NotFoundPage from '../pages/NotFoundPage'
-import { AdminAccountPage } from '../pages/admin/AdminAccountPage'
+import { AdminAccountPage, AdminNotificationsPage } from '../pages/admin/AdminAccountPage'
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 import { AdminOrderDetailPage, AdminOrdersFinancePage } from '../pages/admin/AdminOrdersFinancePages'
@@ -53,6 +53,8 @@ export const router = createBrowserRouter([
       { path: 'about', Component: AboutPage },
       { path: 'contact', Component: ContactPage },
       { path: 'policy', Component: PolicyPage },
+      { path: 'chinh-sach', Component: PolicyPage },
+      { path: 'chinh-sach/:docId', Component: PolicyPage },
       {
         element: (
           <RequireRole role="customer">
@@ -128,6 +130,7 @@ export const router = createBrowserRouter([
       { path: 'categories', Component: AdminCategoriesPage }, // IV.6
       { path: 'orders', Component: AdminOrdersFinancePage }, // IV.8
       { path: 'orders/:orderId', Component: AdminOrderDetailPage }, // IV.9
+      { path: 'notifications', Component: AdminNotificationsPage },
       { path: 'account', Component: AdminAccountPage }, // IV.10
     ],
   },

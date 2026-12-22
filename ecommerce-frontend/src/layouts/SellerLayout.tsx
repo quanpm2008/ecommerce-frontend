@@ -1,5 +1,4 @@
 import {
-  IconBell,
   IconBox,
   IconBuildingStore,
   IconChartBar,
@@ -17,6 +16,8 @@ import Alert from '../components/ui/Alert'
 import Avatar from '../components/ui/Avatar'
 import SidebarItem from '../components/ui/SidebarItem'
 import Tag from '../components/ui/Tag'
+import { AssistantWidget } from '../features/assistant'
+import NotificationDropdown from '../features/notifications/NotificationDropdown'
 import * as identityApi from '../services/api/identity'
 import * as notificationsApi from '../services/api/notifications'
 import { session, useSession } from '../services/session'
@@ -86,18 +87,7 @@ export default function SellerLayout() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            to="/seller/notifications"
-            aria-label="Thông báo"
-            className="relative flex size-10 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-soft hover:text-text"
-          >
-            <IconBell size={20} />
-            {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold leading-[18px] text-white">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </Link>
+          <NotificationDropdown audience="seller" unreadCount={unreadCount} variant="portal" />
 
           <div className="h-5 w-px bg-line" aria-hidden />
 
@@ -173,9 +163,6 @@ export default function SellerLayout() {
             <SidebarItem to="/seller/profile" icon={<IconBuildingStore size={18} />}>
               Hồ sơ người bán
             </SidebarItem>
-            <SidebarItem to="/seller/notifications" icon={<IconBell size={18} />}>
-              Thông báo
-            </SidebarItem>
           </nav>
         </aside>
 
@@ -190,7 +177,6 @@ export default function SellerLayout() {
                 { to: '/seller/revenue', label: 'Doanh thu' },
                 { to: '/seller/wallet', label: 'Ví' },
                 { to: '/seller/profile', label: 'Hồ sơ' },
-                { to: '/seller/notifications', label: 'Thông báo' },
               ].map((item) => (
                 <Link
                   key={item.to}
@@ -214,6 +200,7 @@ export default function SellerLayout() {
           </div>
         </main>
       </div>
+      <AssistantWidget portal="seller" />
     </div>
   )
 }

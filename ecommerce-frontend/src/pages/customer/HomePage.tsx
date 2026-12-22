@@ -41,6 +41,7 @@ export default function HomePage() {
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }}
       sellers={sellers.data?.data ?? []}
+      fetchSuggestions={catalogApi.searchProductSuggestions}
       onSearch={(q) => navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search')}
       loading={products.isPending}
       error={products.isError ? 'Không tải được danh sách sản phẩm. Vui lòng thử lại.' : undefined}

@@ -68,7 +68,7 @@ export function listCategories() {
   return apiRequest<Category[]>('/v1/categories', { auth: false })
 }
 
-export function listProducts(query: ProductQuery = {}) {
+export function listProducts(query: ProductQuery = {}, options?: { signal?: AbortSignal }) {
   return apiRequestWithMeta<ProductCard[], PageMeta>(
     `/v1/products${buildQuery({
       q: query.q,
@@ -80,8 +80,24 @@ export function listProducts(query: ProductQuery = {}) {
       page: query.page ?? 1,
       size: query.size ?? 20,
     })}`,
-    { auth: false },
+    { auth: false, signal: options?.signal },
   )
+}
+
+export type ProductSearchSuggestions = {
+  items: ProductCard[]
+  total: number
+}
+
+export async function searchProductSuggestions(
+  q: string,
+  signal?: AbortSignal,
+): Promise<ProductSearchSuggestions> {
+  const res = await listProducts({ q, page: 1, size: 6 }, { signal })
+  return {
+    items: res.data ?? [],
+    total: res.meta?.totalItems ?? (res.data?.length ?? 0),
+  }
 }
 
 export async function getProductDetail(productId: string): Promise<ProductDetail> {
@@ -96,6 +112,10 @@ export async function getProductDetail(productId: string): Promise<ProductDetail
 
 export function listRelatedProducts(productId: string, limit = 8) {
   return apiRequest<ProductCard[]>(`/v1/products/${productId}/related${buildQuery({ limit })}`, { auth: false })
+}
+
+export function listAlternativeProducts(productId: string, limit = 6) {
+  return apiRequest<ProductCard[]>(`/v1/products/${productId}/alternatives${buildQuery({ limit })}`, { auth: false })
 }
 
 export async function listProductReviews(

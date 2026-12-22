@@ -36,6 +36,8 @@ import {
   type RefundReason,
   type RefundStatus,
   type SettlementStatus,
+  type WalletOwnerType,
+  type WalletTransactionType,
 } from '../../types'
 import { cn } from '../../utils/cn'
 import { formatDateTime, formatPhone, formatVnd } from '../../utils/format'
@@ -98,6 +100,22 @@ const ACTOR_LABELS: Record<string, string> = {
   ADMIN: 'Quản trị viên',
 }
 
+const WALLET_TX_META: Record<WalletTransactionType, { label: string; tone: TagTone }> = {
+  PAYMENT_RECEIVED: { label: 'Nhận tiền thanh toán', tone: 'info' },
+  SETTLEMENT_RELEASED: { label: 'Quyết toán khả dụng', tone: 'green' },
+  REFUND_DEBIT: { label: 'Trừ tiền hoàn đơn', tone: 'warn' },
+  WITHDRAWAL_COMPLETED: { label: 'Rút tiền thành công', tone: 'neutral' },
+}
+
+const WITHDRAW_REASON_LABELS: Record<string, string> = {
+  WALLET_INCONSISTENT: 'Ví lệch số dư',
+  WALLET_FROZEN: 'Ví bị đóng băng',
+  BELOW_MINIMUM_PENDING_EXISTS: 'Dưới hạn mức tối thiểu (còn tiền chờ)',
+  BELOW_MINIMUM: 'Dưới hạn mức tối thiểu 10.000đ',
+}
+
+type AdminFinanceTab = 'issues' | 'orders' | 'wallets' | 'withdrawals'
+
 function getErrorMessage(err: unknown, fallback: string) {
   if (err instanceof ApiError) return err.message
   if (err instanceof Error) return err.message
@@ -112,17 +130,37 @@ export function AdminOrdersFinancePage() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const tab = searchParams.get('tab') === 'orders' ? 'orders' : 'issues'
+  const rawTab = searchParams.get('tab')
+  const tab: AdminFinanceTab =
+    rawTab === 'orders' || rawTab === 'wallets' || rawTab === 'withdrawals' ? rawTab : 'issues'
   const issueTypeParam = (searchParams.get('issueType') as PaymentIssueType | 'ALL' | null) ?? 'ALL'
   const statusParam = (searchParams.get('status') as OrderStatus | 'ALL' | null) ?? 'ALL'
   const overdueParam = (searchParams.get('overdue') as 'SELLER' | 'CUSTOMER' | 'ALL' | null) ?? 'ALL'
   const orderIdParam = searchParams.get('orderId') ?? ''
+  const ownerTypeParam = (searchParams.get('ownerType') as WalletOwnerType | 'ALL' | null) ?? 'ALL'
+  const frozenParam = searchParams.get('frozen') ?? 'ALL'
+  const walletSellerParam = searchParams.get('sellerId') ?? ''
+  const withdrawalCodeParam = searchParams.get('withdrawalCode') ?? ''
+  const fromParam = searchParams.get('from') ?? ''
+  const toParam = searchParams.get('to') ?? ''
   const pageParam = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
 
   const [orderIdDraft, setOrderIdDraft] = useState<{ base: string; value: string } | null>(null)
   const orderIdInput = orderIdDraft && orderIdDraft.base === orderIdParam ? orderIdDraft.value : orderIdParam
 
+  const [walletSellerDraft, setWalletSellerDraft] = useState<{ base: string; value: string } | null>(null)
+  const walletSellerInput =
+    walletSellerDraft && walletSellerDraft.base === walletSellerParam ? walletSellerDraft.value : walletSellerParam
+
+  const [withdrawalCodeDraft, setWithdrawalCodeDraft] = useState<{ base: string; value: string } | null>(null)
+  const withdrawalCodeInput =
+    withdrawalCodeDraft && withdrawalCodeDraft.base === withdrawalCodeParam
+      ? withdrawalCodeDraft.value
+      : withdrawalCodeParam
+
   const [inspectCheckoutId, setInspectCheckoutId] = useState<string | null>(null)
+  const [inspectWalletId, setInspectWalletId] = useState<string | null>(null)
+  const [walletTxPage, setWalletTxPage] = useState(1)
   const [handledNote, setHandledNote] = useState('')
   const [handledError, setHandledError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -136,7 +174,7 @@ export function AdminOrdersFinancePage() {
     setSearchParams(next, { replace: true })
   }
 
-  const switchTab = (nextTab: 'issues' | 'orders') => {
+  const switchTab = (nextTab: AdminFinanceTab) => {
     const next = new URLSearchParams()
     next.set('tab', nextTab)
     setSearchParams(next, { replace: true })
@@ -171,6 +209,38 @@ export function AdminOrdersFinancePage() {
         size: 20,
       }),
     enabled: tab === 'orders',
+  })
+
+  const walletsQuery = useQuery({
+    queryKey: ['admin', 'wallets', ownerTypeParam, frozenParam, walletSellerParam, pageParam],
+    queryFn: () =>
+      financeApi.listAdminWallets({
+        ownerType: ownerTypeParam === 'ALL' ? undefined : ownerTypeParam,
+        frozen: frozenParam === 'ALL' ? undefined : frozenParam === 'true',
+        sellerId: walletSellerParam || undefined,
+        page: pageParam,
+        size: 20,
+      }),
+    enabled: tab === 'wallets',
+  })
+
+  const walletTxQuery = useQuery({
+    queryKey: ['admin', 'wallet-tx', inspectWalletId, walletTxPage],
+    queryFn: () => financeApi.listAdminWalletTransactions(inspectWalletId!, { page: walletTxPage, size: 20 }),
+    enabled: Boolean(inspectWalletId),
+  })
+
+  const withdrawalsQuery = useQuery({
+    queryKey: ['admin', 'withdrawals', withdrawalCodeParam, fromParam, toParam, pageParam],
+    queryFn: () =>
+      financeApi.listAdminWithdrawals({
+        withdrawalCode: withdrawalCodeParam || undefined,
+        from: fromParam || undefined,
+        to: toParam || undefined,
+        page: pageParam,
+        size: 20,
+      }),
+    enabled: tab === 'withdrawals',
   })
 
   const checkoutPaymentQuery = useQuery({
@@ -210,7 +280,16 @@ export function AdminOrdersFinancePage() {
   const inconsistentWallets = reconciliationQuery.data?.inconsistentWallets ?? []
   const issues = issuesQuery.data?.data ?? []
   const orders = ordersQuery.data?.data ?? []
-  const meta = tab === 'issues' ? issuesQuery.data?.meta : ordersQuery.data?.meta
+  const wallets = walletsQuery.data?.data ?? []
+  const withdrawals = withdrawalsQuery.data?.data ?? []
+  const meta =
+    tab === 'issues'
+      ? issuesQuery.data?.meta
+      : tab === 'orders'
+        ? ordersQuery.data?.meta
+        : tab === 'wallets'
+          ? walletsQuery.data?.meta
+          : withdrawalsQuery.data?.meta
 
   return (
     <div className="flex flex-col gap-6">
@@ -229,10 +308,12 @@ export function AdminOrdersFinancePage() {
       {feedback && <Alert tone="success">{feedback}</Alert>}
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-line" role="tablist" aria-label="Đơn và sự cố">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line" role="tablist" aria-label="Đơn và sự cố">
         {[
           { key: 'issues' as const, label: 'Việc cần xử lý' },
           { key: 'orders' as const, label: 'Tất cả đơn' },
+          { key: 'wallets' as const, label: 'Ví & sổ cái' },
+          { key: 'withdrawals' as const, label: 'Lệnh rút tiền' },
         ].map((item) => {
           const active = tab === item.key
           return (
@@ -424,7 +505,7 @@ export function AdminOrdersFinancePage() {
             )}
           </div>
         </div>
-      ) : (
+      ) : tab === 'orders' ? (
         <div className="flex flex-col gap-5">
           {/* Orders filter bar */}
           <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-4">
@@ -554,7 +635,349 @@ export function AdminOrdersFinancePage() {
             )}
           </div>
         </div>
+      ) : tab === 'wallets' ? (
+        <div className="flex flex-col gap-5">
+          {/* Wallets filter bar */}
+          <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                updateParams({ sellerId: walletSellerInput.trim() || null, page: null })
+              }}
+              className="flex min-w-[240px] flex-1 items-end gap-2"
+            >
+              <div className="flex flex-1 flex-col gap-1.5">
+                <label htmlFor="admin-wallet-seller-search" className="text-small font-medium text-text-2">
+                  Lọc theo Seller ID (UUID)
+                </label>
+                <div className="relative">
+                  <IconSearch
+                    size={16}
+                    aria-hidden
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-3"
+                  />
+                  <input
+                    id="admin-wallet-seller-search"
+                    type="search"
+                    value={walletSellerInput}
+                    onChange={(e) => setWalletSellerDraft({ base: walletSellerParam, value: e.target.value })}
+                    placeholder="Nhập UUID người bán..."
+                    className="h-11 w-full rounded-field border border-line-strong bg-surface pl-10 pr-3.5 text-body text-text outline-none transition-colors placeholder:text-text-3 focus:border-accent focus:ring-2 focus:ring-accent-soft"
+                  />
+                </div>
+              </div>
+              <Button type="submit" variant="secondary" size="m">
+                Tìm
+              </Button>
+            </form>
+
+            <SelectField
+              label="Loại ví"
+              className="w-full sm:w-[170px]"
+              value={ownerTypeParam}
+              onChange={(e) => updateParams({ ownerType: e.target.value, page: null })}
+              options={[
+                { value: 'ALL', label: 'Tất cả' },
+                { value: 'SELLER', label: 'Ví Seller' },
+                { value: 'PLATFORM', label: 'Ví Sàn' },
+              ]}
+            />
+
+            <SelectField
+              label="Trạng thái đóng băng"
+              className="w-full sm:w-[190px]"
+              value={frozenParam}
+              onChange={(e) => updateParams({ frozen: e.target.value, page: null })}
+              options={[
+                { value: 'ALL', label: 'Tất cả' },
+                { value: 'false', label: 'Bình thường' },
+                { value: 'true', label: 'Đang đóng băng' },
+              ]}
+            />
+          </div>
+
+          {walletsQuery.error && (
+            <Alert tone="danger">{getErrorMessage(walletsQuery.error, 'Không tải được danh sách ví.')}</Alert>
+          )}
+
+          <div className="overflow-hidden rounded-card border border-line bg-surface">
+            {walletsQuery.isLoading ? (
+              <div className="p-10 text-center text-body text-text-3">Đang tải danh sách ví...</div>
+            ) : wallets.length === 0 ? (
+              <EmptyState icon={<IconReceipt size={26} />} title="Không có ví phù hợp" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-soft/60 text-caption font-medium text-text-2">
+                      <th className="px-5 py-3.5">Chủ ví</th>
+                      <th className="px-4 py-3.5">Loại</th>
+                      <th className="px-4 py-3.5 text-right">Chờ quyết toán</th>
+                      <th className="px-4 py-3.5 text-right">Khả dụng</th>
+                      <th className="px-4 py-3.5 text-right">Đã rút</th>
+                      <th className="px-4 py-3.5">Trạng thái</th>
+                      <th className="px-5 py-3.5 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line text-body">
+                    {wallets.map((w) => (
+                      <tr key={w.walletId} className="transition-colors hover:bg-soft/40">
+                        <td className="px-5 py-3.5">
+                          {w.sellerId ? (
+                            <Link
+                              to={`/admin/users/sellers/${w.sellerId}`}
+                              className="font-medium text-text hover:text-accent hover:underline"
+                            >
+                              {w.sellerName || w.sellerId}
+                            </Link>
+                          ) : (
+                            <span className="font-medium text-text">Ví nền tảng (PLATFORM)</span>
+                          )}
+                          <p className="font-mono text-caption text-text-3">{w.walletId}</p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Tag tone={w.ownerType === 'PLATFORM' ? 'info' : 'neutral'}>{w.ownerType}</Tag>
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums text-small text-text-2">
+                          {formatVnd(w.pendingBalanceVnd)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-price tabular-nums text-text">
+                          {formatVnd(w.availableBalanceVnd)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums text-small text-text-2">
+                          {formatVnd(w.totalWithdrawnVnd)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-col items-start gap-1">
+                            <Tag tone={w.isFrozen ? 'danger' : 'green'}>
+                              {w.isFrozen ? 'Đang đóng băng' : 'Bình thường'}
+                            </Tag>
+                            {w.withdrawDisabledReason && (
+                              <span className="text-caption text-text-3">
+                                {WITHDRAW_REASON_LABELS[w.withdrawDisabledReason] ?? w.withdrawDisabledReason}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <Button
+                            variant="secondary"
+                            size="s"
+                            onClick={() => {
+                              setInspectWalletId(w.walletId)
+                              setWalletTxPage(1)
+                            }}
+                          >
+                            Xem sổ cái
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {/* Withdrawals filter bar */}
+          <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                updateParams({ withdrawalCode: withdrawalCodeInput.trim() || null, page: null })
+              }}
+              className="flex min-w-[240px] flex-1 items-end gap-2"
+            >
+              <div className="flex flex-1 flex-col gap-1.5">
+                <label htmlFor="admin-withdrawal-code-search" className="text-small font-medium text-text-2">
+                  Tìm theo mã rút tiền
+                </label>
+                <div className="relative">
+                  <IconSearch
+                    size={16}
+                    aria-hidden
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-3"
+                  />
+                  <input
+                    id="admin-withdrawal-code-search"
+                    type="search"
+                    value={withdrawalCodeInput}
+                    onChange={(e) =>
+                      setWithdrawalCodeDraft({ base: withdrawalCodeParam, value: e.target.value })
+                    }
+                    placeholder="VD: WD-..."
+                    className="h-11 w-full rounded-field border border-line-strong bg-surface pl-10 pr-3.5 text-body text-text outline-none transition-colors placeholder:text-text-3 focus:border-accent focus:ring-2 focus:ring-accent-soft"
+                  />
+                </div>
+              </div>
+              <Button type="submit" variant="secondary" size="m">
+                Tìm
+              </Button>
+            </form>
+
+            <label className="flex flex-col gap-1.5 text-small font-medium text-text-2">
+              <span>Từ ngày</span>
+              <input
+                type="date"
+                value={fromParam}
+                max={toParam || undefined}
+                onChange={(e) => updateParams({ from: e.target.value || null, page: null })}
+                className="h-11 rounded-field border border-line-strong bg-surface px-3 text-body text-text outline-none focus:border-accent"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-small font-medium text-text-2">
+              <span>Đến ngày</span>
+              <input
+                type="date"
+                value={toParam}
+                min={fromParam || undefined}
+                onChange={(e) => updateParams({ to: e.target.value || null, page: null })}
+                className="h-11 rounded-field border border-line-strong bg-surface px-3 text-body text-text outline-none focus:border-accent"
+              />
+            </label>
+          </div>
+
+          {withdrawalsQuery.error && (
+            <Alert tone="danger">{getErrorMessage(withdrawalsQuery.error, 'Không tải được danh sách rút tiền.')}</Alert>
+          )}
+
+          <div className="overflow-hidden rounded-card border border-line bg-surface">
+            {withdrawalsQuery.isLoading ? (
+              <div className="p-10 text-center text-body text-text-3">Đang tải danh sách lệnh rút...</div>
+            ) : withdrawals.length === 0 ? (
+              <EmptyState icon={<IconReceipt size={26} />} title="Chưa có lệnh rút tiền nào" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-line bg-soft/60 text-caption font-medium text-text-2">
+                      <th className="px-5 py-3.5">Mã rút tiền</th>
+                      <th className="px-4 py-3.5">Người bán</th>
+                      <th className="px-4 py-3.5 text-right">Số tiền rút</th>
+                      <th className="px-4 py-3.5 text-right">Số dư trước → sau</th>
+                      <th className="px-4 py-3.5">Đích nhận</th>
+                      <th className="px-5 py-3.5">Thời gian</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line text-body">
+                    {withdrawals.map((wd) => (
+                      <tr key={wd.withdrawalId} className="transition-colors hover:bg-soft/40">
+                        <td className="px-5 py-3.5 font-mono text-small font-medium text-text">{wd.withdrawalCode}</td>
+                        <td className="px-4 py-3.5 text-small">
+                          {wd.sellerId ? (
+                            <Link
+                              to={`/admin/users/sellers/${wd.sellerId}`}
+                              className="font-mono text-caption text-accent hover:underline"
+                            >
+                              {wd.sellerId}
+                            </Link>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-price tabular-nums text-text">
+                          {formatVnd(wd.amountVnd)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-small tabular-nums text-text-2">
+                          {formatVnd(wd.availableBeforeVnd)} → {formatVnd(wd.availableAfterVnd)}
+                        </td>
+                        <td className="px-4 py-3.5 text-small text-text-2">{wd.destination}</td>
+                        <td className="px-5 py-3.5 text-small text-text-2">{formatDateTime(wd.withdrawnAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
       )}
+
+      {/* Wallet Ledger Modal */}
+      <Modal
+        open={Boolean(inspectWalletId)}
+        onClose={() => setInspectWalletId(null)}
+        title="Sổ cái giao dịch ví"
+        maxWidth="max-w-[740px]"
+      >
+        <div className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-h2 text-text">Sổ cái giao dịch ví</h2>
+            <p className="font-mono text-caption text-text-3">{inspectWalletId}</p>
+          </div>
+
+          {walletTxQuery.error && (
+            <Alert tone="danger">{getErrorMessage(walletTxQuery.error, 'Không tải được sổ cái ví.')}</Alert>
+          )}
+
+          {walletTxQuery.isLoading ? (
+            <p className="py-6 text-center text-small text-text-3">Đang tải giao dịch ví...</p>
+          ) : (walletTxQuery.data?.data?.length ?? 0) === 0 ? (
+            <EmptyState icon={<IconReceipt size={24} />} title="Ví chưa có giao dịch nào" />
+          ) : (
+            <div className="overflow-x-auto rounded-field border border-line">
+              <table className="w-full min-w-[600px] border-collapse text-left text-small">
+                <thead>
+                  <tr className="border-b border-line bg-soft/60 text-caption font-medium text-text-2">
+                    <th className="px-3.5 py-2.5">Loại bút toán</th>
+                    <th className="px-3.5 py-2.5">Tham chiếu</th>
+                    <th className="px-3.5 py-2.5 text-right">Chờ Δ</th>
+                    <th className="px-3.5 py-2.5 text-right">Khả dụng Δ</th>
+                    <th className="px-3.5 py-2.5 text-right">Đã rút Δ</th>
+                    <th className="px-3.5 py-2.5">Thời gian</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {walletTxQuery.data!.data.map((tx) => {
+                    const metaTx = WALLET_TX_META[tx.transactionType]
+                    return (
+                      <tr key={tx.walletTransactionId}>
+                        <td className="px-3.5 py-2.5">
+                          <Tag tone={metaTx.tone}>{metaTx.label}</Tag>
+                        </td>
+                        <td className="px-3.5 py-2.5 font-mono text-caption text-text-2">
+                          {tx.referenceType} · {tx.referenceId.slice(0, 8)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums text-text-2">
+                          {tx.pendingDeltaVnd > 0 ? `+${formatVnd(tx.pendingDeltaVnd)}` : formatVnd(tx.pendingDeltaVnd)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums font-medium text-text">
+                          {tx.availableDeltaVnd > 0
+                            ? `+${formatVnd(tx.availableDeltaVnd)}`
+                            : formatVnd(tx.availableDeltaVnd)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right tabular-nums text-text-2">
+                          {tx.withdrawnDeltaVnd > 0
+                            ? `+${formatVnd(tx.withdrawnDeltaVnd)}`
+                            : formatVnd(tx.withdrawnDeltaVnd)}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-caption text-text-3">{formatDateTime(tx.createdAt)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {walletTxQuery.data?.meta && walletTxQuery.data.meta.totalPages > 1 && (
+            <Pagination
+              page={walletTxQuery.data.meta.page}
+              totalPages={walletTxQuery.data.meta.totalPages}
+              onPageChange={setWalletTxPage}
+            />
+          )}
+
+          <div className="flex justify-end">
+            <Button variant="secondary" onClick={() => setInspectWalletId(null)}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {meta && meta.totalPages > 1 && (
         <Pagination

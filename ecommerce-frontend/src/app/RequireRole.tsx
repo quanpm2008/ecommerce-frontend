@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router'
 import { accessDenied } from '../features/auth/integration'
 import type { AuthRole } from '../features/auth'
 import { useSession } from '../services/session'
+import { buildAuthHref } from '../utils/authRedirect'
 
 const LOGIN: Record<AuthRole, string> = { customer: '/login', seller: '/seller/login', admin: '/admin/login' }
 
@@ -16,7 +17,8 @@ export default function RequireRole({ role, children }: { role: AuthRole; childr
   const current = useSession()
   const location = useLocation()
   if (!current || accessDenied(role, current.profile)) {
-    return <Navigate to={LOGIN[role]} replace state={{ from: location.pathname + location.search }} />
+    const from = location.pathname + location.search
+    return <Navigate to={buildAuthHref(LOGIN[role], from, role)} replace state={{ from }} />
   }
   return children
 }

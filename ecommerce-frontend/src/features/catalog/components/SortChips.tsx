@@ -2,11 +2,12 @@ import Chip from '../../../components/ui/Chip'
 import type { ProductSort } from '../../../types'
 import { cn } from '../../../utils/cn'
 
-/** The three sort options drawn in II.2/II.5 (API also has ratingAverage,desc). */
+/** Sort options supported on both OpenSearch and Postgres fallback (`ratingAverage,desc` included). */
 const OPTIONS: Array<{ value: ProductSort; label: string }> = [
   { value: 'createdAt,desc', label: 'Mới nhất' },
   { value: 'priceVnd,asc', label: 'Giá tăng dần' },
   { value: 'priceVnd,desc', label: 'Giá giảm dần' },
+  { value: 'ratingAverage,desc', label: 'Đánh giá cao' },
 ]
 
 export default function SortChips({

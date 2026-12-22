@@ -12,10 +12,12 @@ import LoginForm, { type LoginFormProps } from '../components/LoginForm'
  */
 export default function CustomerLoginScreen({
   registerHref,
+  subtitle = 'Đăng nhập để tiếp tục mua sắm.',
   onGoogleSignIn,
   ...formProps
 }: LoginFormProps & {
   registerHref: string
+  subtitle?: string
   /** Omit to hide the Google button. */
   onGoogleSignIn?: () => void
 }) {
@@ -33,7 +35,7 @@ export default function CustomerLoginScreen({
       <LoginForm
         {...formProps}
         title="Chào mừng trở lại"
-        subtitle="Đăng nhập để tiếp tục mua sắm."
+        subtitle={subtitle}
         emailPlaceholder="vidu@gmail.com"
         google={onGoogleSignIn && { label: 'Đăng nhập với Google', onClick: onGoogleSignIn }}
         footer={<CardFooterLink text="Chưa có tài khoản?" linkText="Đăng ký" href={registerHref} />}

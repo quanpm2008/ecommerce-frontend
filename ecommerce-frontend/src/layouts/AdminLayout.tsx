@@ -9,13 +9,15 @@ import {
   IconUserCheck,
   IconUsers,
 } from '@tabler/icons-react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import Avatar from '../components/ui/Avatar'
 import SidebarItem from '../components/ui/SidebarItem'
 import Tag from '../components/ui/Tag'
+import NotificationDropdown from '../features/notifications/NotificationDropdown'
 import * as identityApi from '../services/api/identity'
+import * as notificationsApi from '../services/api/notifications'
 import { session, useSession } from '../services/session'
 import { initials } from '../utils/format'
 
@@ -41,6 +43,15 @@ export default function AdminLayout() {
 
   const profile = current?.profile
   const fullName = profile?.fullName || 'Quản trị viên'
+
+  const unread = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: notificationsApi.getUnreadNotificationCount,
+    enabled: Boolean(profile),
+    refetchInterval: 30_000,
+    retry: false,
+  })
+  const unreadCount = unread.data?.unreadCount ?? 0
 
   useEffect(() => {
     identityApi.getMe().then(session.setProfile, () => undefined)
@@ -85,7 +96,12 @@ export default function AdminLayout() {
           <Tag tone="info">Quản trị</Tag>
         </div>
 
-        <div className="relative" ref={menuRef}>
+        <div className="flex items-center gap-3">
+          <NotificationDropdown audience="admin" unreadCount={unreadCount} variant="portal" />
+
+          <div className="h-5 w-px bg-line" aria-hidden />
+
+          <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
@@ -122,6 +138,7 @@ export default function AdminLayout() {
               </button>
             </div>
           )}
+        </div>
         </div>
       </header>
 

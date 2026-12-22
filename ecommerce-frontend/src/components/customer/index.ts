@@ -9,3 +9,10 @@ export {
   type CustomerLinks,
   type SearchParams,
 } from './links'
+export {
+  ProductSearchBox,
+  ProductSuggestDropdown,
+  useProductSuggestions,
+  type ProductSearchBoxProps,
+  type SearchSuggestionFetcher,
+} from './ProductSearchSuggest'
