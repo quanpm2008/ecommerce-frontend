@@ -81,14 +81,27 @@ export async function apiRequestFull<T, M = unknown, S = unknown>(
   options: RequestOptions = {},
 ): Promise<FullEnvelope<T, M, S>> {
   const { auth = true } = options
-  if (auth && session.isExpired()) await session.refresh()
-  let response = await send(path, options, auth ? session.accessToken() : null)
+  let refreshedBeforeSend = false
+  if (auth && session.isExpired()) {
+    refreshedBeforeSend = true
+    await session.refresh(session.accessToken() ?? undefined)
+  }
+  const usedToken = auth ? session.accessToken() : null
+  let response = await send(path, options, usedToken)
 
-  // Access token expired or permissions changed → refresh once via HttpOnly cookie and retry.
-  if (auth && response.status === 401 && session.accessToken()) {
+  // Access token expired or permissions changed → retry with a newer token if already refreshed, else refresh once.
+  if (auth && response.status === 401 && usedToken) {
     const code = await peekCode(response)
     if (code === 'TOKEN_EXPIRED' || code === 'TOKEN_STALE' || code === 'UNAUTHENTICATED') {
-      if (await session.refresh()) response = await send(path, options, session.accessToken())
+      const latestToken = session.accessToken()
+      if (latestToken && latestToken !== usedToken) {
+        response = await send(path, options, latestToken)
+      } else if (!refreshedBeforeSend && (await session.refresh(usedToken))) {
+        const nextToken = session.accessToken()
+        if (nextToken && nextToken !== usedToken) {
+          response = await send(path, options, nextToken)
+        }
+      }
     }
   }
 
