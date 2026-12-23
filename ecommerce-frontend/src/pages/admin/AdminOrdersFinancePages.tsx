@@ -1333,28 +1333,19 @@ export function AdminOrderDetailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {order.items.map((item) => {
-                const imgUrl = item.coverImageUrl ? catalogApi.resolveMediaUrl(item.coverImageUrl) : ''
-                return (
-                  <tr key={item.orderItemId}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-soft">
-                          {imgUrl ? (
-                            <img src={imgUrl} alt="" className="size-full object-cover" />
-                          ) : (
-                            <IconPhoto size={16} className="text-text-3" />
-                          )}
-                        </div>
-                        <span className="font-medium text-text">{item.productName}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right text-text-2">{formatVnd(item.unitPriceVnd)}</td>
-                    <td className="px-4 py-3 text-right text-text-2">×{item.quantity}</td>
-                    <td className="px-4 py-3 text-right text-price text-text">{formatVnd(item.lineTotalVnd)}</td>
-                  </tr>
-                )
-              })}
+              {order.items.map((item) => (
+                <tr key={item.orderItemId}>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <AdminOrderItemThumb productId={item.productId} coverImageUrl={item.coverImageUrl} />
+                      <span className="font-medium text-text">{item.productName}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right text-text-2">{formatVnd(item.unitPriceVnd)}</td>
+                  <td className="px-4 py-3 text-right text-text-2">×{item.quantity}</td>
+                  <td className="px-4 py-3 text-right text-price text-text">{formatVnd(item.lineTotalVnd)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -1550,6 +1541,42 @@ export function AdminOrderDetailPage() {
           </div>
         </form>
       </Modal>
+    </div>
+  )
+}
+
+function AdminOrderItemThumb({ productId, coverImageUrl }: { productId: string; coverImageUrl: string | null }) {
+  const initialUrl = coverImageUrl ? catalogApi.resolveMediaUrl(coverImageUrl) : ''
+  const [snapshotFailed, setSnapshotFailed] = useState(false)
+  const [fallbackFailed, setFallbackFailed] = useState(false)
+
+  // Order snapshots may hold an expired S3 presigned URL; fetch a fresh signed URL from admin product detail.
+  const freshProduct = useQuery({
+    queryKey: ['admin', 'product-thumb', productId],
+    queryFn: () => catalogApi.getAdminProduct(productId),
+    enabled: (!initialUrl || snapshotFailed) && !fallbackFailed,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
+  const freshUrl = freshProduct.data?.coverImageUrl ? catalogApi.resolveMediaUrl(freshProduct.data.coverImageUrl) : ''
+  const activeUrl = !snapshotFailed && initialUrl ? initialUrl : !fallbackFailed && freshUrl ? freshUrl : ''
+
+  return (
+    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-soft">
+      {activeUrl ? (
+        <img
+          src={activeUrl}
+          alt=""
+          className="size-full object-cover"
+          onError={() => {
+            if (!snapshotFailed && initialUrl) setSnapshotFailed(true)
+            else setFallbackFailed(true)
+          }}
+        />
+      ) : (
+        <IconPhoto size={16} className="text-text-3" />
+      )}
     </div>
   )
 }

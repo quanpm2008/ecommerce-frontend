@@ -1,9 +1,10 @@
 import { IconPhoto } from '@tabler/icons-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from '../../../utils/cn'
 
 /**
  * Product image on the soft background. Without `src` (no cover image yet)
+ * or if the image URL fails to load (e.g. expired presigned snapshot),
  * it shows `placeholder` — Figma draws a category icon there.
  */
 export default function ProductImage({
@@ -26,13 +27,17 @@ export default function ProductImage({
   /** Overlays such as the "Hết hàng" badge. */
   children?: ReactNode
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const showImage = Boolean(src) && failedSrc !== src
+
   return (
     <div className={cn('relative flex items-center justify-center overflow-hidden bg-soft text-placeholder', className)}>
-      {src ? (
+      {showImage ? (
         <img
-          src={src}
+          src={src!}
           alt={alt}
           loading="lazy"
+          onError={() => setFailedSrc(src ?? null)}
           className={cn('size-full object-cover transition-opacity duration-200', dimmed && 'opacity-55')}
         />
       ) : (
