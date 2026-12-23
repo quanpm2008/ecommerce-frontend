@@ -308,7 +308,7 @@ export function SellerStorePage() {
         setParams(next)
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }}
-      loading={seller.isPending || (seller.isSuccess && products.isPending)}
+      loading={(Boolean(sellerId) && seller.isPending) || (seller.isSuccess && products.isPending)}
       error={
         (seller.isError && !notFound) || products.isError
           ? 'Không tải được thông tin gian hàng. Vui lòng thử lại.'
