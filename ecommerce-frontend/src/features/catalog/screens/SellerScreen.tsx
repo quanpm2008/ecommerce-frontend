@@ -10,7 +10,7 @@ import { SellerCoverArt } from '../../../components/ui/GeometricArt'
 import Pagination from '../../../components/ui/Pagination'
 import type { PageMeta, ProductCard, ProductSort } from '../../../types'
 import { formatMonthYear, formatRating, shopInitials } from '../../../utils/format'
-import ProductGrid from '../components/ProductGrid'
+import ProductGrid, { ListError } from '../components/ProductGrid'
 import SortChips from '../components/SortChips'
 import type { ListStatus, SellerSummary } from '../types'
 
@@ -48,6 +48,39 @@ export default function SellerScreen({
   const links = useCustomerLinks()
 
   if (!seller) {
+    if (loading) {
+      return (
+        <PageContainer className="flex flex-col gap-6 pb-14 pt-6" aria-busy>
+          <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+            <div className="h-28 animate-pulse border-b border-line bg-soft sm:h-[144px]" />
+            <div className="relative flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:gap-5 sm:px-8 sm:pb-7">
+              <div className="-mt-12 flex size-24 shrink-0 items-center justify-center rounded-full bg-surface p-1 shadow-[0_4px_14px_rgba(24,24,27,0.08)]">
+                <div className="size-full animate-pulse rounded-full bg-soft" />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="h-7 w-56 animate-pulse rounded bg-soft" />
+                <div className="h-4 w-80 max-w-full animate-pulse rounded bg-soft" />
+              </div>
+            </div>
+          </section>
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+            <div className="mr-auto h-6 w-40 animate-pulse rounded bg-soft" />
+          </div>
+
+          <ProductGrid columns={5} skeletonCount={15} products={[]} loading />
+        </PageContainer>
+      )
+    }
+
+    if (error) {
+      return (
+        <PageContainer className="py-16">
+          <ListError message={error} onRetry={onRetry} />
+        </PageContainer>
+      )
+    }
+
     return (
       <PageContainer className="py-16">
         <EmptyState
