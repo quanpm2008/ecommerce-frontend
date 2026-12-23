@@ -10,7 +10,7 @@ import LoginForm, { type LoginFormProps } from '../components/LoginForm'
 const FEATURES = [
   { icon: IconBox, text: 'Tự quản lý sản phẩm, ảnh/video và tồn kho' },
   { icon: IconReceipt, text: 'Nhận đơn riêng của shop từ mỗi lần checkout của khách' },
-  { icon: IconWallet, text: 'Theo dõi doanh thu, hoa hồng, ví và rút tiền (giả lập)' },
+  { icon: IconWallet, text: 'Theo dõi doanh thu, hoa hồng, ví và rút tiền nhanh chóng' },
 ]
 
 /**

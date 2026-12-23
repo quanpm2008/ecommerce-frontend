@@ -284,13 +284,13 @@ export default function CheckoutSessionDetailScreen({
                     {order.refund ? (
                       <p className="mt-0.5">
                         {order.refund.status === 'SUCCESS'
-                          ? `Đã hoàn ${formatVnd(order.refund.amountVnd)} về bạn (giả lập).`
+                          ? `Đã hoàn ${formatVnd(order.refund.amountVnd)} về bạn.`
                           : order.refund.status === 'FAILED'
                             ? `Hoàn tiền ${formatVnd(order.refund.amountVnd)} thất bại.`
-                            : `Đang hoàn ${formatVnd(order.refund.amountVnd)} về bạn (giả lập).`}
+                            : `Đang hoàn ${formatVnd(order.refund.amountVnd)} về bạn.`}
                       </p>
                     ) : order.refundPendingCreation ? (
-                      <p className="mt-0.5">Đang khởi tạo yêu cầu hoàn tiền (giả lập)...</p>
+                      <p className="mt-0.5">Đang khởi tạo yêu cầu hoàn tiền...</p>
                     ) : null}
                   </div>
                 </div>

@@ -3,11 +3,9 @@ import {
   IconBuildingStore,
   IconCheck,
   IconClock,
-  IconCreditCard,
   IconHome,
   IconInfoCircle,
   IconMapPin,
-  IconRefresh,
   IconShieldCheck,
 } from '@tabler/icons-react'
 import { useState, type ReactNode } from 'react'
@@ -304,16 +302,6 @@ function Checkout({
             <span className="text-body font-medium text-text">Tổng thanh toán</span>
             <span className="text-number text-text">{formatVnd(preview.totalAmountVnd)}</span>
           </p>
-          <div className="flex items-center gap-3 rounded-xl bg-soft p-3.5">
-            <IconCreditCard aria-hidden size={20} className="shrink-0 text-text" />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-small font-medium text-text">Thanh toán giả lập</span>
-              <span className="text-caption text-text-3">Không thu tiền thật</span>
-            </div>
-            <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-              Giả lập
-            </Tag>
-          </div>
           {formError && <Alert>{formError}</Alert>}
           <Button size="l" block loading={placing} disabled={!canPlace} onClick={placeOrder}>
             Đặt hàng

@@ -531,7 +531,7 @@ function WithdrawModal({
       <div className="flex flex-col gap-5">
         <div className="pr-8">
           <h2 className="text-h2 text-text">Rút tiền</h2>
-          <p className="text-small text-text-2">Đích nhận: Ví ngoài giả lập</p>
+          <p className="text-small text-text-2">Rút tiền từ số dư khả dụng của gian hàng</p>
         </div>
 
         <div className="flex items-baseline justify-between rounded-card bg-soft px-5 py-4">
@@ -564,7 +564,7 @@ function WithdrawModal({
           <IconAlertTriangle size={18} className="mt-0.5 shrink-0" />
           <span>
             Tối thiểu {formatVnd(wallet.minWithdrawalVnd)}, tối đa bằng số dư khả dụng. Tiền được trừ ngay sau khi xác
-            nhận, không cần duyệt và không thể hoàn tác (giả lập, không phát sinh tiền thật).
+            nhận, không cần duyệt và không thể hoàn tác.
           </span>
         </div>
 

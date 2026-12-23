@@ -141,7 +141,6 @@ export const POLICY_DOCS: PolicyDoc[] = [
         heading: '4. Thông báo trong ứng dụng',
         points: [
           'Thông báo nghiệp vụ gửi trực tiếp trong ứng dụng (in-app), hiển thị tối đa 50 thông báo gần nhất và lưu giữ trong 30 ngày.',
-          'Các thông báo tài chính mang nhãn "Giả lập — không phát sinh tiền thật".',
         ],
       },
       {

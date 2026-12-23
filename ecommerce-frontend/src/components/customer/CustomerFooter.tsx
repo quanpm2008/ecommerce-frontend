@@ -1,4 +1,3 @@
-import { IconInfoCircle } from '@tabler/icons-react'
 import AppLink from '../ui/AppLink'
 import { useCustomerLinks } from './links'
 
@@ -24,10 +23,6 @@ export default function CustomerFooter() {
             Chính sách
           </AppLink>
         </div>
-        <p className="flex items-center gap-1.5 md:ml-auto">
-          <IconInfoCircle aria-hidden size={15} className="shrink-0" />
-          Mọi giao dịch trên sàn là giả lập, không thu tiền thật.
-        </p>
       </div>
     </footer>
   )

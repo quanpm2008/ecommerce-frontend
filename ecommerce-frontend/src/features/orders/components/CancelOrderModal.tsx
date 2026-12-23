@@ -91,8 +91,8 @@ export default function CancelOrderModal({
           <div className="flex items-start gap-2.5 rounded-xl bg-warn-soft px-4 py-3 text-small text-warn">
             <IconArrowBackUp aria-hidden size={18} className="mt-0.5 shrink-0" />
             <span>
-              Số tiền dự kiến hoàn: <strong>{formatVnd(totalAmountVnd)}</strong> (giả lập). Phần hàng của các người bán
-              khác không bị ảnh hưởng.
+              Số tiền dự kiến hoàn: <strong>{formatVnd(totalAmountVnd)}</strong>. Phần hàng của các người bán khác không
+              bị ảnh hưởng.
             </span>
           </div>
         )}

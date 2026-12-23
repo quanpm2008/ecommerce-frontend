@@ -603,7 +603,7 @@ function RejectOrderModal({
         <div className="flex items-start gap-2.5 rounded-xl bg-danger-soft px-4 py-3 text-small text-danger">
           <IconAlertTriangle size={18} className="mt-0.5 shrink-0" />
           <span>
-            Phần hàng sẽ bị hủy, hoàn kho và hoàn {formatVnd(totalAmountVnd)} cho khách (giả lập). Không thể hoàn tác.
+            Phần hàng sẽ bị hủy, hoàn kho và hoàn {formatVnd(totalAmountVnd)} cho khách. Không thể hoàn tác.
           </span>
         </div>
 

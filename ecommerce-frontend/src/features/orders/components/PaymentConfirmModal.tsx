@@ -1,7 +1,6 @@
-import { IconCreditCard, IconExternalLink, IconRefresh } from '@tabler/icons-react'
+import { IconCreditCard, IconExternalLink } from '@tabler/icons-react'
 import Button from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
-import Tag from '../../../components/ui/Tag'
 import { useTheme, type Theme } from '../../../services/theme'
 import { formatVnd } from '../../../utils/format'
 
@@ -59,15 +58,9 @@ export default function PaymentConfirmModal({
             <IconCreditCard aria-hidden size={20} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-body font-medium text-text">Bộ giả lập thanh toán nội bộ</span>
-              <Tag tone="sim" icon={<IconRefresh aria-hidden size={13} />}>
-                Giả lập
-              </Tag>
-            </div>
+            <span className="text-body font-medium text-text">Cổng thanh toán trực tuyến</span>
             <p className="text-small text-text-2">
-              Hệ thống chuyển bạn tới trang bộ giả lập để xác nhận thanh toán chung. Không cần nhập thẻ, không phát sinh
-              tiền thật.
+              Hệ thống sẽ chuyển bạn tới trang xác nhận thanh toán một lần cho toàn bộ đơn hàng trong phiên này.
             </p>
           </div>
         </div>
