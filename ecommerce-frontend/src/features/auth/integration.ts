@@ -13,6 +13,7 @@ import type {
   FieldErrors,
   ForgotPasswordValues,
   FormResult,
+  GoogleAuthResult,
   LoginValues,
   ResetPasswordResult,
   ResetPasswordValues,
@@ -33,6 +34,7 @@ const MESSAGES: Record<string, string> = {
   SELLER_PENDING_APPROVAL: 'Hồ sơ của bạn đang chờ duyệt. Kết quả sẽ được gửi qua email.',
   SELLER_REJECTED: 'Hồ sơ người bán đã bị từ chối. Vui lòng kiểm tra email để nộp lại hồ sơ.',
   WRONG_AUTH_METHOD: 'Email này đã đăng ký bằng Google. Vui lòng chọn "Tiếp tục với Google".',
+  GOOGLE_AUTH_FAILED: 'Xác thực Google thất bại hoặc email chưa được Google xác minh. Vui lòng thử lại.',
   RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
   NETWORK_ERROR: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
   SERVICE_UNAVAILABLE: 'Hệ thống đang bận. Vui lòng thử lại sau.',
@@ -69,6 +71,21 @@ export function toFormResult<F>(error: unknown): FormResult<F> {
       fieldErrors[field] ??= 'Giá trị không hợp lệ.'
     }
     if (Object.keys(fieldErrors).length > 0) return { fieldErrors: fieldErrors as FieldErrors<F> }
+  }
+
+  if (error.code === 'WRONG_AUTH_METHOD') {
+    const authMethod = error.details.find((d) => typeof d.authMethod === 'string')?.authMethod
+    if (authMethod === 'LOCAL') {
+      return { formError: 'Email này đã đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng email và mật khẩu.' }
+    }
+    if (authMethod === 'GOOGLE') {
+      return { formError: 'Email này đã đăng ký bằng Google. Vui lòng chọn "Tiếp tục với Google".' }
+    }
+    return { formError: 'Email này đã đăng ký bằng phương thức đăng nhập khác. Vui lòng dùng đúng phương thức đã tạo.' }
+  }
+
+  if (error.code === 'SERVICE_UNAVAILABLE' && error.message.toLowerCase().includes('google')) {
+    return { formError: 'Đăng nhập bằng Google hiện chưa được cấu hình trên máy chủ.' }
   }
 
   return { formError: MESSAGES[error.code] ?? (error.message || FALLBACK) }
@@ -128,6 +145,23 @@ export async function submitLogin(role: AuthRole, values: LoginValues): Promise<
       return { formError: denied }
     }
     session.start(tokens)
+  } catch (error) {
+    return toFormResult(error)
+  }
+}
+
+/** I.1 / I.3 — Customer Google Identity Services sign-in / sign-up. */
+export async function submitGoogleLogin(idToken: string): Promise<GoogleAuthResult> {
+  try {
+    const tokens = await identity.loginWithGoogle(idToken)
+    const denied = accessDenied('customer', tokens.profile)
+    if (denied) {
+      session.start(tokens)
+      await identity.logout().catch(() => undefined)
+      return { formError: denied }
+    }
+    session.start(tokens)
+    return { isNewAccount: tokens.isNewAccount }
   } catch (error) {
     return toFormResult(error)
   }

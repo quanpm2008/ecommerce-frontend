@@ -11,7 +11,9 @@ target=/usr/share/nginx/html/runtime-config.js
 {
   printf 'window.__RUNTIME_CONFIG__ = {'
   printf '"apiBaseUrl":%s,' "$(json_string "${API_BASE_URL:-}")"
-  printf '"mediaPublicBaseUrl":%s' "$(json_string "${MEDIA_PUBLIC_BASE_URL:-}")"
+  printf '"mediaPublicBaseUrl":%s,' "$(json_string "${MEDIA_PUBLIC_BASE_URL:-}")"
+  printf '"googleClientId":%s' "$(json_string "${GOOGLE_CLIENT_ID:-}")"
   printf '}\n'
 } > "$target"
-echo "runtime-config: apiBaseUrl=${API_BASE_URL:-<build default>} mediaPublicBaseUrl=${MEDIA_PUBLIC_BASE_URL:-<build default>}"
+if [ -n "${GOOGLE_CLIENT_ID:-}" ]; then google_log='<set>'; else google_log='<build default>'; fi
+echo "runtime-config: apiBaseUrl=${API_BASE_URL:-<build default>} mediaPublicBaseUrl=${MEDIA_PUBLIC_BASE_URL:-<build default>} googleClientId=$google_log"

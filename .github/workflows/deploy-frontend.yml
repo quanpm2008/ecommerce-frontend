@@ -30,6 +30,7 @@ jobs:
         env:
           VITE_API_BASE_URL: /api
           VITE_MEDIA_PUBLIC_BASE_URL: https://d2ut79vw54adcw.cloudfront.net
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist

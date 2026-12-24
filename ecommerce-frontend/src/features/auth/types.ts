@@ -19,6 +19,13 @@ export type FormResult<F> = {
 
 export type SubmitHandler<V, F = V> = (values: V) => Promise<FormResult<F> | void>
 
+export type GoogleAuthResult = {
+  formError?: string
+  isNewAccount?: boolean
+}
+
+export type GoogleCredentialHandler = (idToken: string) => Promise<GoogleAuthResult | void>
+
 /** I.3, I.4, I.5 */
 export type LoginValues = {
   email: string

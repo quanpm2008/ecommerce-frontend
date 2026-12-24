@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Alert from '../../../components/ui/Alert'
 import AppLink from '../../../components/ui/AppLink'
 import Button from '../../../components/ui/Button'
@@ -9,8 +9,9 @@ import circleCheckIcon from '../../../assets/icons/circle-check.svg'
 import AuthShell, { AuthCard, HeaderPrompt } from '../components/AuthShell'
 import FloatingProducts from '../components/FloatingProducts'
 import { CardFooterLink, GoogleButton, OrDivider } from '../components/FormBits'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 import { useAuthForm } from '../hooks/useAuthForm'
-import type { CustomerRegisterFields, CustomerRegisterValues, SubmitHandler } from '../types'
+import type { CustomerRegisterFields, CustomerRegisterValues, GoogleCredentialHandler, SubmitHandler } from '../types'
 import {
   PASSWORD_HINT,
   normalizePhone,
@@ -36,15 +37,22 @@ export default function CustomerRegisterScreen({
   onSubmit,
   onSuccess,
   onGoogleSignIn,
+  googleClientId,
+  onGoogleCredential,
   loginHref,
 }: {
   onSubmit: SubmitHandler<CustomerRegisterValues, CustomerRegisterFields>
   onSuccess?: () => void
   /** Omit to hide the Google button. */
   onGoogleSignIn?: () => void
+  /** Google OAuth Web Client ID for Google Identity Services. */
+  googleClientId?: string
+  onGoogleCredential?: GoogleCredentialHandler
   loginHref: string
 }) {
   const [succeeded, setSucceeded] = useState(false)
+  const [googleSubmitting, setGoogleSubmitting] = useState(false)
+  const [googleError, setGoogleError] = useState<string>()
   const form = useAuthForm<CustomerRegisterFields>({
     initialValues: { email: '', fullName: '', phone: '', password: '', confirmPassword: '' },
     validate: (values) => ({
@@ -75,6 +83,36 @@ export default function CustomerRegisterScreen({
     return () => window.clearTimeout(timer)
   }, [succeeded])
 
+  const submitForm = form.handleSubmit(() => setSucceeded(true))
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    setGoogleError(undefined)
+    void submitForm(event)
+  }
+
+  async function handleGoogleCredential(idToken: string) {
+    if (!onGoogleCredential || googleSubmitting || form.submitting) return
+    setGoogleSubmitting(true)
+    setGoogleError(undefined)
+    try {
+      const result = await onGoogleCredential(idToken)
+      if (result?.formError) {
+        setGoogleError(result.formError)
+        return
+      }
+      if (result?.isNewAccount === true) {
+        setSucceeded(true)
+      } else {
+        onSuccessRef.current?.()
+      }
+    } catch {
+      setGoogleError('Đã có lỗi xảy ra. Vui lòng thử lại.')
+    } finally {
+      setGoogleSubmitting(false)
+    }
+  }
+
+  const activeError = form.formError ?? googleError
+
   return (
     <AuthShell
       headerRight={
@@ -87,8 +125,8 @@ export default function CustomerRegisterScreen({
       background={<FloatingProducts layout="tall" />}
     >
       <AuthCard title="Tạo tài khoản" subtitle="Mua sắm trên sàn chỉ mất một phút.">
-        <form noValidate onSubmit={form.handleSubmit(() => setSucceeded(true))} className="flex w-full flex-col gap-4">
-          {form.formError && <Alert>{form.formError}</Alert>}
+        <form noValidate onSubmit={handleFormSubmit} className="flex w-full flex-col gap-4">
+          {activeError && <Alert>{activeError}</Alert>}
           <TextField label="Email" type="email" autoComplete="email" placeholder="vidu@gmail.com" {...form.field('email')} />
           <TextField label="Họ và tên" autoComplete="name" placeholder="Nguyễn Văn A" {...form.field('fullName')} />
           <TextField
@@ -113,15 +151,29 @@ export default function CustomerRegisterScreen({
             placeholder="Nhập lại mật khẩu"
             {...form.field('confirmPassword')}
           />
-          <Button type="submit" size="l" block loading={form.submitting}>
+          <Button type="submit" size="l" block loading={form.submitting} disabled={googleSubmitting}>
             Đăng ký
           </Button>
         </form>
-        {onGoogleSignIn && (
+        {googleClientId && onGoogleCredential ? (
           <>
             <OrDivider />
-            <GoogleButton label="Tiếp tục với Google" onClick={onGoogleSignIn} disabled={form.submitting} />
+            <GoogleSignInButton
+              clientId={googleClientId}
+              text="continue_with"
+              disabled={form.submitting}
+              loading={googleSubmitting}
+              onCredential={handleGoogleCredential}
+              onError={setGoogleError}
+            />
           </>
+        ) : (
+          onGoogleSignIn && (
+            <>
+              <OrDivider />
+              <GoogleButton label="Tiếp tục với Google" onClick={onGoogleSignIn} disabled={form.submitting} />
+            </>
+          )
         )}
         <CardFooterLink text="Đã có tài khoản?" linkText="Đăng nhập" href={loginHref} />
       </AuthCard>

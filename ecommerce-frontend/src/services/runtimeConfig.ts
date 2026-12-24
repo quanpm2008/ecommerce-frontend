@@ -1,11 +1,12 @@
 /**
  * Settings read when the page loads, not when the bundle is built, so one image serves every environment.
  * In the nginx image, docker/40-runtime-config.sh writes `/runtime-config.js` from the container's environment
- * (API_BASE_URL, MEDIA_PUBLIC_BASE_URL). In dev, `public/runtime-config.js` is empty and the VITE_* values apply.
+ * (API_BASE_URL, MEDIA_PUBLIC_BASE_URL, GOOGLE_CLIENT_ID). In dev, `public/runtime-config.js` is empty and the VITE_* values apply.
  */
 type RuntimeConfig = {
   apiBaseUrl?: string
   mediaPublicBaseUrl?: string
+  googleClientId?: string
 }
 
 declare global {
@@ -23,3 +24,5 @@ export const API_BASE_URL = (pick(runtime.apiBaseUrl, import.meta.env.VITE_API_B
 export const MEDIA_PUBLIC_BASE_URL = (
   pick(runtime.mediaPublicBaseUrl, import.meta.env.VITE_MEDIA_PUBLIC_BASE_URL) ?? 'http://localhost:8333/ecommerce-media'
 ).replace(/\/$/, '')
+
+export const GOOGLE_CLIENT_ID = (pick(runtime.googleClientId, import.meta.env.VITE_GOOGLE_CLIENT_ID) ?? '').trim()

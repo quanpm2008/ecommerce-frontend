@@ -12,10 +12,12 @@ import {
 import {
   submitCustomerRegister,
   submitForgotPassword,
+  submitGoogleLogin,
   submitLogin,
   submitResetPassword,
   submitSellerRegister,
 } from '../../features/auth/integration'
+import { GOOGLE_CLIENT_ID } from '../../services/runtimeConfig'
 import { session } from '../../services/session'
 import { buildAuthHref, peekPendingProductAction, sanitizeReturnTo } from '../../utils/authRedirect'
 
@@ -49,7 +51,8 @@ export function CustomerLoginPage() {
       registerHref={buildAuthHref('/register', returnTo, 'customer')}
       forgotPasswordHref={buildAuthHref('/forgot-password', returnTo, 'customer')}
       subtitle={subtitle}
-      // Google sign-in is not implemented by identity-service yet → button hidden.
+      googleClientId={GOOGLE_CLIENT_ID || undefined}
+      onGoogleCredential={GOOGLE_CLIENT_ID ? submitGoogleLogin : undefined}
       onSubmit={(values) => submitLogin('customer', values)}
       onSuccess={() => navigate(returnTo, { replace: true })}
     />
@@ -62,6 +65,8 @@ export function CustomerRegisterPage() {
   return (
     <CustomerRegisterScreen
       loginHref={buildAuthHref('/login', returnTo, 'customer')}
+      googleClientId={GOOGLE_CLIENT_ID || undefined}
+      onGoogleCredential={GOOGLE_CLIENT_ID ? submitGoogleLogin : undefined}
       onSubmit={submitCustomerRegister}
       // Signed in right after registering → returnTo; if auto sign-in failed → login page preserving returnTo.
       onSuccess={() => navigate(session.get() ? returnTo : buildAuthHref('/login', returnTo, 'customer'), { replace: true })}

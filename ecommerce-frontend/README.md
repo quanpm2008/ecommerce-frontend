@@ -147,6 +147,7 @@ Mở http://localhost:3000. Docker build bằng Node và phục vụ bản build
 |---|---|---|
 | `API_BASE_URL` | `https://api.example.com/api` | dùng `VITE_API_BASE_URL` lúc build (mặc định `/api`) |
 | `MEDIA_PUBLIC_BASE_URL` | `https://media.example.com/ecommerce-media` | dùng `VITE_MEDIA_PUBLIC_BASE_URL` lúc build |
+| `GOOGLE_CLIENT_ID` | `<client-id>.apps.googleusercontent.com` | dùng `VITE_GOOGLE_CLIENT_ID` lúc build (rỗng sẽ ẩn nút Google) |
 
 Code đọc các giá trị này qua `src/services/runtimeConfig.ts`. Nginx không proxy `/api`; khi deploy, backend chạy image này
 trong `ecommerce/compose.prod.yaml`.
