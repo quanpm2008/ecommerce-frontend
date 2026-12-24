@@ -6,7 +6,8 @@ import Modal from '../../../components/ui/Modal'
 import TextareaField from '../../../components/ui/TextareaField'
 import * as catalogApi from '../../../services/api/catalog'
 import { ApiError } from '../../../services/api/client'
-import ProductImage from '../../catalog/components/ProductImage'
+import type { OrderItem } from '../../../types'
+import OrderItemImage from './OrderItemImage'
 
 const STAR_LABELS = ['', 'Rất tệ', 'Chưa hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng']
 
@@ -21,16 +22,14 @@ type UploadedMedia = {
  */
 export default function ReviewModal({
   open,
-  productName,
-  coverImageUrl,
+  item,
   orderCode,
   sellerName,
   onClose,
   onSubmit,
 }: {
   open: boolean
-  productName: string
-  coverImageUrl: string | null
+  item?: OrderItem
   orderCode: string
   sellerName: string
   onClose: () => void
@@ -91,9 +90,9 @@ export default function ReviewModal({
         <h2 className="pr-8 text-h2 text-text">Đánh giá sản phẩm</h2>
 
         <div className="flex items-center gap-3.5">
-          <ProductImage src={coverImageUrl} className="size-12 shrink-0 rounded-[10px]" iconSize={18} />
+          {item && <OrderItemImage item={item} className="size-12 shrink-0 rounded-[10px]" />}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium text-text">{productName}</p>
+            <p className="truncate text-body font-medium text-text">{item?.productName}</p>
             <p className="text-caption text-text-3">
               Đơn {orderCode} · {sellerName}
             </p>
