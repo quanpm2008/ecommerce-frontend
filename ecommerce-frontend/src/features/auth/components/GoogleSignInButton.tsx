@@ -99,7 +99,12 @@ export default function GoogleSignInButton({
       ref={wrapperRef}
       className={cn('flex w-full flex-col items-center gap-2', (disabled || loading) && 'pointer-events-none opacity-60')}
     >
-      <div ref={buttonHostRef} className="flex min-h-[44px] w-full justify-center" />
+      {/* Google's GIS iframe uses a light document color-scheme; matching it avoids an opaque white frame in dark mode. */}
+      <div
+        ref={buttonHostRef}
+        style={{ colorScheme: 'light' }}
+        className="flex min-h-[44px] w-full justify-center"
+      />
       {loading && <p className="text-small text-text-2">Đang xác thực với Google…</p>}
     </div>
   )
