@@ -11,6 +11,7 @@ export default function ProductImage({
   src,
   alt = '',
   placeholder,
+  onError,
   iconSize = 56,
   dimmed = false,
   className,
@@ -19,6 +20,7 @@ export default function ProductImage({
   src?: string | null
   alt?: string
   placeholder?: ReactNode
+  onError?: () => void
   /** Placeholder icon size: 40 on compact cards, 24 on thumbnails. */
   iconSize?: number
   /** Gently dim media (e.g. out-of-stock) while keeping overlay badges crisp. */
@@ -37,7 +39,10 @@ export default function ProductImage({
           src={src!}
           alt={alt}
           loading="lazy"
-          onError={() => setFailedSrc(src ?? null)}
+          onError={() => {
+            setFailedSrc(src ?? null)
+            onError?.()
+          }}
           className={cn('size-full object-cover transition-opacity duration-200', dimmed && 'opacity-55')}
         />
       ) : (

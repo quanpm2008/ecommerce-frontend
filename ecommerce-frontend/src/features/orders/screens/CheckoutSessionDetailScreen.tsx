@@ -27,8 +27,8 @@ import { cn } from '../../../utils/cn'
 import { formatCountdown, formatDateTime, formatPhone, formatVnd } from '../../../utils/format'
 import { formatAddress } from '../../account/format'
 import { ListError } from '../../catalog/components/ProductGrid'
-import ProductImage from '../../catalog/components/ProductImage'
 import CancelOrderModal from '../components/CancelOrderModal'
+import OrderItemImage from '../components/OrderItemImage'
 import PaymentConfirmModal from '../components/PaymentConfirmModal'
 import ReviewModal from '../components/ReviewModal'
 import {
@@ -238,7 +238,7 @@ export default function CheckoutSessionDetailScreen({
                 const reviewInfo = reviewMap.get(item.orderItemId)
                 return (
                   <li key={item.orderItemId} className="flex flex-wrap items-center gap-3.5 py-3.5">
-                    <ProductImage src={item.coverImageUrl} className="size-14 shrink-0 rounded-[10px]" iconSize={18} />
+                    <OrderItemImage item={item} className="size-14 shrink-0 rounded-[10px]" />
                     <div className="min-w-0 flex-1">
                       <AppLink
                         href={links.product(item.productId)}
@@ -402,8 +402,7 @@ export default function CheckoutSessionDetailScreen({
       {/* II.P3 Review Modal */}
       <ReviewModal
         open={reviewTarget !== null}
-        productName={reviewTarget?.item.productName ?? ''}
-        coverImageUrl={reviewTarget?.item.coverImageUrl ?? null}
+        item={reviewTarget?.item}
         orderCode={reviewTarget ? shortOrderCode(reviewTarget.order.orderId, reviewTarget.order.orderCode) : ''}
         sellerName={reviewTarget?.order.seller.sellerName ?? ''}
         onClose={() => setReviewTarget(null)}
